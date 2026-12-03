@@ -183,10 +183,8 @@ fn differential_history() {
                 for e in [4, 5] {
                     for a in [1, 2] {
                         for c in [1, 2, 3] {
-                            expected_state.push(format!(
-                                "{e}|{a}|{c}|{}",
-                                reference.balance(e, a, c)
-                            ));
+                            expected_state
+                                .push(format!("{e}|{a}|{c}|{}", reference.balance(e, a, c)));
                         }
                     }
                 }
