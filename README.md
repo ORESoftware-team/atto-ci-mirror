@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Implements Ethereum-specific adapter under `ah-blockchain.rs`; wallet controls user signing; stablecoins supplies token metadata; monitor records confirmations; currencies distinguishes mainnet and Sepolia.
+
+## Implementation baseline and next milestones
+
+Design target: Sepolia integration, not mainnet execution.
+
+Implement Sepolia-only read and unsigned transaction fixtures; verify chain IDs, nonce and fee units, token contract identity and reorgs; no private keys.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
