@@ -1,0 +1,5 @@
+// Sequential bounded confirmed-effect histories; no real payment effects.
+fnc next_amount(kind: int, field: int, previous: int, decision: int): int {
+    if kind eq field && decision >= 0 then return decision; fi
+    return previous;
+}

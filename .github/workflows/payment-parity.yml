@@ -44,3 +44,7 @@ jobs:
         run: rustc +1.85.1 --edition=2024 -D warnings ci/oracle.rs -o "$RUNNER_TEMP/payment-oracle"
       - name: Execute 270 compiled guest decisions against Rust
         run: node ci/parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/payment-oracle"
+      - name: Build sequential Rust payment oracle
+        run: rustc +1.85.1 --edition=2024 -D warnings ci/history_oracle.rs -o "$RUNNER_TEMP/history-oracle"
+      - name: Execute 384 compiled sequential payment histories
+        run: node ci/history-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/history-oracle"
