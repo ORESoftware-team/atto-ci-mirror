@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Exposes Bank orchestration using contracts, identity and authorization; SDK and web consume the API. Does not access storage or bypass domain validation.
+
+## Implementation baseline and next milestones
+
+Design target: simulated HTTP interface only.
+
+Define versioned mock endpoints, authentication boundaries, request IDs, typed failures and contract tests.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
