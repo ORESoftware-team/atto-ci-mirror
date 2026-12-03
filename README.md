@@ -38,3 +38,19 @@ Design target: read-only monitoring, not transaction execution or independent le
 Model confirmation levels, reorgs, duplicate events, stale observations and provider disagreement; add deterministic testnet fixtures.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Read-only chain observation. Chain adapters supply evidence; settlement and reconciliation consume normalized observations; Atto monitor owns lifecycle.
+
+### Representative scenario
+
+A confirmed transaction is reorganized out of the chain; emit a corrective event rather than deleting history.
+
+### Next acceptance gate
+
+Test repeated observations, provider disagreements, reorgs and stale finality.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
