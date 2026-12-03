@@ -38,3 +38,19 @@ Design target: read-only synthetic portfolio analytics.
 Implement exact position aggregation, valuation provenance and explicit missing/stale prices; test multi-currency and duplicate position data.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Position calculations. Assets and investment adapters supply identifiers and observations; FX converts valuations; Atto portfolio coordinates updates.
+
+### Representative scenario
+
+A duplicated fill must not increase position quantity a second time.
+
+### Next acceptance gate
+
+Implement checked aggregation, source identity, stale prices and corrected corporate-action fixtures.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
