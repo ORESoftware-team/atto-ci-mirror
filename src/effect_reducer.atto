@@ -1,0 +1,73 @@
+// Simulation only: two bounded capture slots, no actual financial effects.
+// Slot state: 0 unused, 1 pending, 2 uncertain, 3 confirmed, 4 failed.
+fnc pending_state(status: int): bool {
+    return status eq 1 || status eq 2;
+}
+fnc recorded_outcome(status: int): int {
+    if status eq 3 then return 4; fi
+    if status eq 4 then return 5; fi
+    if status eq 2 then return 3; fi
+    return 2;
+}
+// Operation: 1 begin, 2 mark uncertain, 3 confirm, 4 fail, 5 reactivate.
+// Context: 0 current, 1 foreign, 2 stale epoch, 3 stale revision.
+fnc effect_decision(op: int, context: int, amount: int, status: int, prior: int, other: int, captured: int): int {
+    if op eq 5 then return 13; fi
+    if context eq 1 then return 6; fi
+    if context eq 2 then return 7; fi
+    if op eq 1 then
+        if status > 0 then
+            if prior != amount then return 9; fi
+            return recorded_outcome(status);
+        fi
+        if pending_state(other) then return 10; fi
+        if context eq 3 then return 8; fi
+        if amount <= 0 || amount > 10 - captured then return 11; fi
+        return 1;
+    fi
+    if status eq 0 then return 12; fi
+    if op eq 2 then
+        if status >= 2 then return recorded_outcome(status); fi
+        if context eq 3 then return 8; fi
+        return 3;
+    fi
+    if prior != amount then return 9; fi
+    if status >= 3 then
+        if op eq 3 && status eq 3 then return 4; fi
+        if op eq 4 && status eq 4 then return 5; fi
+        return 9;
+    fi
+    if context eq 3 then return 8; fi
+    if op eq 3 then return 4; fi
+    return 5;
+}
+fnc next_slot(op: int, selected: bool, status: int, decision: int): int {
+    if op eq 5 then
+        if status eq 1 then return 2; fi
+        return status;
+    fi
+    if !selected then return status; fi
+    if decision eq 1 then return 1; fi
+    if status eq 1 && op eq 2 && decision eq 3 then return 2; fi
+    if pending_state(status) then
+        if op eq 3 && decision eq 4 then return 3; fi
+        if op eq 4 && decision eq 5 then return 4; fi
+    fi
+    return status;
+}
+fnc next_intent_amount(selected: bool, previous: int, requested: int, decision: int): int {
+    if selected && decision eq 1 then return requested; fi
+    return previous;
+}
+fnc next_capture(op: int, old_status: int, amount: int, captured: int, decision: int): int {
+    if op eq 3 && decision eq 4 && pending_state(old_status) then return captured + amount; fi
+    return captured;
+}
+fnc next_revision(old_a: int, old_b: int, new_a: int, new_b: int, revision: int): int {
+    if old_a != new_a || old_b != new_b then return revision + 1; fi
+    return revision;
+}
+fnc next_epoch(op: int, epoch: int): int {
+    if op eq 5 then return epoch + 1; fi
+    return epoch;
+}
