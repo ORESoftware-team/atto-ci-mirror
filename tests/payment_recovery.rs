@@ -127,3 +127,104 @@ fn every_dispatch_fault_boundary_and_normal_path() {
         scenario(index);
     }
 }
+
+#[test]
+fn pre_dispatch_interruption_preserves_exact_intent_and_admits_once() {
+    // Logical recovery under a single trusted owner. The journal is not
+    // durable or writer-fenced; a real restart requires those guarantees.
+    for committed_before_interruption in [false, true] {
+        let mut payment = Payment::new(Key {
+            entity: 1,
+            payment: 2,
+            asset: 3,
+        })
+        .unwrap();
+        let mut journal = Journal::default();
+        let authorize = Command::Authorize(100);
+        payment.begin(payment.context(), 1, authorize).unwrap();
+        payment
+            .resolve(payment.context(), 1, authorize, Decision::Confirmed)
+            .unwrap();
+
+        let capture = Command::Capture(60);
+        let intent = JournalCommand {
+            operation: 2,
+            expected_revision: 0,
+            request: b"capture:60".to_vec(),
+            next_state: b"capture-intent".to_vec(),
+            effect: Some(b"provider-capture:60".to_vec()),
+        };
+        assert_eq!(
+            payment.begin(payment.context(), 2, capture),
+            Ok(Outcome::Admitted)
+        );
+        if committed_before_interruption {
+            assert!(!journal.commit(intent.clone()).unwrap().replay);
+        } else {
+            assert_eq!(journal.effect(2), None);
+            assert_eq!(
+                journal.transition(2, State::Dispatching),
+                Err(JournalError::Unknown)
+            );
+        }
+
+        let stale = payment.context();
+        let recovered = payment.reactivate().unwrap();
+        assert_eq!(
+            payment.begin(stale, 2, capture),
+            Err(payment::Error::StaleWriter)
+        );
+        assert_eq!(payment.begin(recovered, 2, capture), Ok(Outcome::Uncertain));
+        assert_eq!(
+            payment.begin(recovered, 2, Command::Capture(61)),
+            Err(payment::Error::Conflict)
+        );
+        assert_eq!(payment.amounts().captured, 0);
+
+        // The test retains the exact original command; it does not infer
+        // missing intent from payment state or claim it survives a crash.
+        let receipt = journal.commit(intent.clone()).unwrap();
+        assert_eq!(receipt.replay, committed_before_interruption);
+        assert_eq!(receipt.revision, 1);
+        assert_eq!(
+            journal.effect(2),
+            Some((State::Pending, &b"provider-capture:60"[..]))
+        );
+        let mut conflicting = intent.clone();
+        conflicting.effect = Some(b"provider-capture:61".to_vec());
+        assert_eq!(journal.commit(conflicting), Err(JournalError::Conflict));
+        assert!(journal.commit(intent.clone()).unwrap().replay);
+
+        // A replay receipt is not dispatch permission. Only a new Pending
+        // -> Dispatching transition lets this single-owner oracle act.
+        let mut provider_effects = 0;
+        for _ in 0..2 {
+            match journal.transition(2, State::Dispatching) {
+                Ok(()) => provider_effects += 1,
+                Err(error) => assert_eq!(error, JournalError::InvalidTransition),
+            }
+        }
+        assert_eq!(provider_effects, 1);
+        assert_eq!(
+            payment.resolve(stale, 2, capture, Decision::Confirmed),
+            Err(payment::Error::StaleWriter)
+        );
+        assert_eq!(
+            payment.resolve(recovered, 2, capture, Decision::Confirmed),
+            Ok(Outcome::Confirmed)
+        );
+        journal.transition(2, State::Confirmed).unwrap();
+        assert_eq!(
+            payment.resolve(recovered, 2, capture, Decision::Confirmed),
+            Ok(Outcome::Confirmed)
+        );
+        assert!(journal.commit(intent).unwrap().replay);
+        assert_eq!(
+            journal.transition(2, State::Dispatching),
+            Err(JournalError::InvalidTransition)
+        );
+        assert_eq!(payment.amounts().captured, 60);
+        assert_eq!(payment.amounts().authorized, 100);
+        assert_eq!(provider_effects, 1);
+    }
+}
