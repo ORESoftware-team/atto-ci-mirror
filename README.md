@@ -22,7 +22,7 @@ Test capture/refund bounds, duplicate messages, expiration, unknown external out
 
 ## Current status
 
-The [payment lifecycle contract](PAYMENT-LIFECYCLE.md) defines checked amount bounds, command identity, uncertain effects, and twelve acceptance scenarios. No executable Atto source or guest execution is claimed; implementation and compiler/backend qualification are next. No live funds, customer data, lending, custody or production credentials. No Python. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
+The [payment lifecycle contract](PAYMENT-LIFECYCLE.md) defines checked amount bounds, command identity, uncertain effects, and twelve acceptance scenarios. The [bounded amount reducer](src/amount_reducer.atto) is merged in [PR #1](https://github.com/atto-holdings/ah-payment-engine.atto/pull/1); [270 actual compiled guest decisions matched Rust](https://github.com/atto-holdings/ah-payment-engine.atto/actions/runs/47175929266). See [AMOUNT-PARITY.md](AMOUNT-PARITY.md). Full actor execution and durable recovery remain unqualified. No live funds, customer data, lending, custody or production credentials. No Python. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
 
 ## Engineering context and integration contract
 
@@ -42,4 +42,4 @@ Keep the existing current-status section accurate. Review the [engineering chart
 
 ## Rust reference implementation evidence
 
-The Rust reference reducer is now merged in [ah-pay.rs PR #2](https://github.com/atto-holdings/ah-pay.rs/pull/2) with [executed CI](https://github.com/atto-holdings/ah-pay.rs/actions/runs/47174035100). It provides a baseline for checked payment transitions and uncertainty/replay scenarios. The crash scenario is only modeled in memory, not backed by durable storage. Implement the Atto reducer against this reference and the lifecycle contract; guest execution and cross-language equivalence remain unverified.
+The Rust reference reducer is now merged in [ah-pay.rs PR #2](https://github.com/atto-holdings/ah-pay.rs/pull/2) with [executed CI](https://github.com/atto-holdings/ah-pay.rs/actions/runs/47174035100). It provides a baseline for checked payment transitions and uncertainty/replay scenarios. The crash scenario is only modeled in memory, not backed by durable storage. The bounded amount reducer now has executed cross-language comparison evidence; actor lifecycle and durable recovery equivalence remain unverified.
