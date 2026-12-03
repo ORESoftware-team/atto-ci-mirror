@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns segregated investor-funded lending portfolio models; lending supplies loan cash flows, credit risk supplies stress estimates, ledger records entity-specific accounting, Wealth may eventually present approved investments.
+
+## Implementation baseline and next milestones
+
+Design target: simulated fund accounting, not deposit-funded speculation or an investment solicitation.
+
+Model synthetic investor commitments, exposures and distributions; test liquidity, default and segregation scenarios; require legal and investment approval for any offering.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
