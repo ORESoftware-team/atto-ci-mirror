@@ -38,3 +38,19 @@ Design target: simulated fund accounting, not deposit-funded speculation or an i
 Model synthetic investor commitments, exposures and distributions; test liquidity, default and segregation scenarios; require legal and investment approval for any offering.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Segregated credit portfolio. Lending supplies cash flows; risk supplies scenario estimates; ledger owns separate entity books.
+
+### Representative scenario
+
+A simulated default changes expected distributions without borrowing from customer deposit balances.
+
+### Next acceptance gate
+
+Model funding, repayment allocation and liquidity stress; require legal gates before any offering.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
