@@ -67,3 +67,7 @@ Keep the existing current-status section accurate. Review the [engineering chart
 ## Atomic workflow integration milestone
 
 [ah-storage.rs PR #5](https://github.com/atto-holdings/ah-storage.rs/pull/5) integrates the pinned ledger SQL migration with workflow resolution in one PostgreSQL transaction; [executed CI](https://github.com/atto-holdings/ah-storage.rs/actions/runs/47179387416) covers balanced posting, rollback on rejection, conflicting ledger IDs and exact replay. This is opt-in simulation integration, not an authenticated mandatory posting boundary. Native Rust adapter, domain validation and integrated-path crash qualification remain open.
+
+## Restricted resolver and crash qualification
+
+[ah-storage.rs PR #6](https://github.com/atto-holdings/ah-storage.rs/pull/6) adds a dedicated restricted financial-confirmation API and integrated PostgreSQL server crash/restart test. [Exact-head CI](https://github.com/atto-holdings/ah-storage.rs/actions/runs/47180595362) passed. The restricted login cannot directly mutate ledger tables or invoke the raw posting API; committed postings and workflow receipts survive server SIGKILL, while uncommitted changes roll back together. This guarantee is scoped to the simulation integration and role configuration; privileged administrators, receipt authentication and entity-level authorization remain outside it.
