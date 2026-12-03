@@ -1,0 +1,10 @@
+name: Shared Rust CI pilot
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  shared-verify:
+    uses: atto-holdings/.github/.github/workflows/rust-ci.yml@aee73acb9d999732e49b7c7c3cb01971f31fd7ad
