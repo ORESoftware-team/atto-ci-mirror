@@ -40,3 +40,46 @@ jobs:
               "$out" --nocapture
             done
           done
+      - name: Execute full Rust compiler library regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/heap-rs"
+          cargo +1.90.0 test --manifest-path "$src/Cargo.toml" --locked --offline --lib
+          cargo +1.90.0 test --manifest-path "$src/Cargo.toml" --locked --offline --release --lib
+  llvm-heap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch exact public independent C++ candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/heap-llvm"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.llvm.git 227437f49ec310df9821203e2651a642924e71cf
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 227437f49ec310df9821203e2651a642924e71cf
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          test "$(git hash-object "$src/src/main/cpp/oreslang/runtime/ActorSlabHeap.hpp")" = dc408d323408e0d4c02833277db30a40b257ad49
+          test "$(git hash-object "$src/tests/actor_slab_heap_test.cpp")" = 613b622e85ec2fc36eb8f8721b419967a260be80
+      - name: Install multilib support
+        run: sudo apt-get update && sudo apt-get install -y g++-multilib
+      - name: Execute C++ native slab tests on both host widths and sanitizer build
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/heap-llvm"
+          for width in 64 32; do
+            for opt in 0 2; do
+              out="$RUNNER_TEMP/slab-$width-$opt"
+              g++ -std=c++20 -m"$width" -O"$opt" -I"$src/src/main/cpp" "$src/tests/actor_slab_heap_test.cpp" -o "$out"
+              file "$out"
+              "$out"
+            done
+          done
+          clang++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -I"$src/src/main/cpp" "$src/tests/actor_slab_heap_test.cpp" -o "$RUNNER_TEMP/slab-sanitized"
+          "$RUNNER_TEMP/slab-sanitized"
