@@ -38,3 +38,19 @@ Design target: simulated HTTP interface only.
 Define versioned mock endpoints, authentication boundaries, request IDs, typed failures and contract tests.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Bank service transport. Bank owns domain operations; contracts, identity and authorization define external boundaries; SDK and web consume API.
+
+### Representative scenario
+
+A request with a foreign account ID returns denial before domain mutation.
+
+### Next acceptance gate
+
+Specify versioned API, idempotency, session expiry and mock integration tests.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
