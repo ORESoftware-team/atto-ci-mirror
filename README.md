@@ -38,3 +38,19 @@ Design target: treasury simulation and risk reporting.
 Model liquidity buckets, cash-flow forecasts, reserve scenarios and stress tests using synthetic balances.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Treasury calculations. Ledger and reconciliation supply accounting facts; settlement and partners supply obligations; Atto treasury manages ongoing monitoring.
+
+### Representative scenario
+
+Stress a synthetic liquidity position against delayed settlements and distinguish projected from available cash.
+
+### Next acceptance gate
+
+Checked cash-flow models, reserve scenarios and reproducible stress tests.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
