@@ -35,7 +35,7 @@ jobs:
           for target in x86_64-unknown-linux-gnu i686-unknown-linux-gnu; do
             for overflow in yes no; do
               out="$RUNNER_TEMP/heap-$target-$overflow"
-              rustc +1.90.0 --edition=2024 --target "$target" --test -C opt-level=2 -C overflow-checks="$overflow" "$src" -o "$out"
+              rustc +1.90.0 --edition=2021 --target "$target" --test -C opt-level=2 -C overflow-checks="$overflow" "$src" -o "$out"
               file "$out"
               "$out" --nocapture
             done
