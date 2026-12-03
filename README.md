@@ -38,3 +38,19 @@ Design target: simulated risk signals and controlled review, not production surv
 Build synthetic event rules, explainable alerts, false-positive review and replay tests; no opaque automated account restrictions without approved policy.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Risk signals. Payment and identity events feed deterministic rules; Atto fraud actors correlate over time; compliance reviews actions.
+
+### Representative scenario
+
+A duplicated event cannot inflate a risk score twice or trigger an unreviewed restriction.
+
+### Next acceptance gate
+
+Test window boundaries, false positives, ordering and explicit review outcomes.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
