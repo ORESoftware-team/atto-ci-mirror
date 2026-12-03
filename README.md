@@ -43,3 +43,19 @@ In-memory staged balanced postings and exact ordered idempotency are implemented
 Add typed account and asset IDs, durable atomic storage, entity isolation, concurrency/overdraft controls, journal replay and reconciliation tests.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Authoritative accounting. Transactions and domain services submit validated postings; accounts provide identity and reconciliation checks external facts. Atto actors cannot write balances directly.
+
+### Representative scenario
+
+A USD debit/credit pair nets to zero; a cross-asset imbalance or repeated conflicting ID must fail without changing balances.
+
+### Next acceptance gate
+
+Implement durable atomic journal, entity/asset typing, concurrent admission and crash/replay tests.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
