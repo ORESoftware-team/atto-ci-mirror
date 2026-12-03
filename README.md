@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns merchant profiles and payment acceptance workflow; Pay and payment rails handle execution, invoicing supplies amounts due, ledger and reconciliation handle accounting.
+
+## Implementation baseline and next milestones
+
+Design target: merchant software, no live acquiring or onboarding.
+
+Create synthetic merchant onboarding and payment intents, refunds and dispute state machines; test idempotency and authorization.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
