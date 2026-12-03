@@ -1,0 +1,98 @@
+; One actor-local frame and at most one raw stack loan.
+; Conservative profile: no raw stack borrow survives suspension.
+(set-logic QF_LIA)
+(declare-const phase Int)
+(declare-const raw Bool)
+(declare-const saved Bool)
+(declare-const nonce Int)
+(declare-const action Int)
+(declare-const token Int)
+; phase 0 idle, 1 running, 2 suspended, 3 stopped.
+; actions 0 enter, 1 borrow, 2 release, 3 suspend, 4 resume,
+; 5 return, 6 quiesced STOP, 7 noop (including denied operations).
+(define-fun inv ((p Int) (r Bool) (s Bool) (n Int)) Bool
+  (and (<= 0 p) (<= p 3) (<= 0 n)
+       (=> r (and (= p 1) (> n 0)))
+       (= s (= p 2))))
+(push)
+(assert (not (inv 0 false false 0)))
+(check-sat)
+(pop)
+(assert (inv phase raw saved nonce))
+(assert (and (<= 0 action) (<= action 7)))
+(define-fun enter () Bool (and (= action 0) (= phase 0)))
+(define-fun borrow () Bool (and (= action 1) (= phase 1) (not raw)))
+(define-fun release () Bool (and (= action 2) (= phase 1) raw (= token nonce)))
+(define-fun suspend () Bool (and (= action 3) (= phase 1) (not raw)))
+(define-fun resume () Bool (and (= action 4) (= phase 2)))
+(define-fun ret () Bool (and (= action 5) (= phase 1) (not raw)))
+(define-fun stop () Bool (and (= action 6) (not (= phase 3))))
+(define-fun np () Int
+  (ite stop 3 (ite (or enter resume) 1 (ite suspend 2 (ite ret 0 phase)))))
+(define-fun nr () Bool (ite stop false (ite borrow true (ite release false raw))))
+(define-fun ns () Bool (ite stop false (ite suspend true (ite resume false saved))))
+(define-fun nn () Int (+ nonce (ite borrow 1 0)))
+(define-fun valid ((p Int) (r Bool) (n Int) (t Int)) Bool
+  (and (= p 1) r (> n 0) (= t n)))
+; Induction over successful and denied transitions.
+(push)
+(assert (not (inv np nr ns nn)))
+(check-sat)
+(pop)
+; A raw loan never survives a successful suspension.
+(push)
+(assert suspend)
+(assert (or nr (not ns) (not (= np 2))))
+(check-sat)
+(pop)
+; STOP after quiescence retires both local storage classes.
+(push)
+(assert stop)
+(assert (or nr ns (not (= np 3))))
+(check-sat)
+(pop)
+; Stale loan token cannot become current again.
+(push)
+(assert (< token nonce))
+(assert (valid np nr nn token))
+(check-sat)
+(pop)
+; Old token is rejected immediately after reborrow (ABA guard).
+(push)
+(assert borrow)
+(assert (= token nonce))
+(assert (valid np nr nn token))
+(check-sat)
+(pop)
+; Terminal STOP admits no new frame or borrow.
+(push)
+(assert (= phase 3))
+(assert (or (not (= np 3)) nr ns))
+(check-sat)
+(pop)
+; A stale release must not clear an unrelated current loan.
+(push)
+(assert (and (= phase 1) raw (= action 2) (not (= token nonce))))
+(assert (not nr))
+(check-sat)
+(pop)
+; Mutation: suspend despite an outstanding raw loan.
+(push)
+(assert (and (= phase 1) raw))
+(assert (not (inv 2 raw true nonce)))
+(check-sat)
+(pop)
+; Mutation: reborrow using same nonce revives retired token.
+(push)
+(assert borrow)
+(assert (> nonce 0))
+(assert (= token nonce))
+(assert (valid 1 true nonce token))
+(check-sat)
+(pop)
+; Mutation: STOP discards frame but retains saved continuation.
+(push)
+(assert (= phase 2))
+(assert (not (inv 3 false saved nonce)))
+(check-sat)
+(pop)
