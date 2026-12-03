@@ -53,7 +53,7 @@ try{
       assert.ok(code>0);codes.push(code);
     }
     const witness=BigInt(row[0]);
-    return {codes,lines:[32n,16n,0n].map(n=>(witness>>n).toString())};
+    return {codes,lines:[32n,16n,0n].flatMap(n=>[12n,8n,4n,0n].map(d=>((witness>>(n+d))&15n).toString()))};
   };
   const cases=[];
   if(boundary){
@@ -66,7 +66,7 @@ try{
         for(let position=0;position<=3;position++){
           const withInvalid={codes:[...valid.codes],lines:[...valid.lines]};
           withInvalid.codes.splice(position,0,bad);
-          withInvalid.lines.splice(position,0,'-1');
+          withInvalid.lines.splice(position*4,0,'-1');
           cases.push([valid,withInvalid]);
         }
       }
