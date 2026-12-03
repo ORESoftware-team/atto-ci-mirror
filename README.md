@@ -23,3 +23,19 @@ Test capture/refund bounds, duplicate messages, expiration, unknown external out
 ## Current status
 
 The [payment lifecycle contract](PAYMENT-LIFECYCLE.md) defines checked amount bounds, command identity, uncertain effects, and twelve acceptance scenarios. No executable Atto source or guest execution is claimed; implementation and compiler/backend qualification are next. No live funds, customer data, lending, custody or production credentials. No Python. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
+
+## Engineering context and integration contract
+
+**Layer:** Payment actor lifecycle. Rust ledger and Pay own financial effects; settlement and reconciliation supply authoritative evidence; persistence and outbox preserve pending intent.
+
+### Representative scenario
+
+A partial capture times out after admission; the actor recovers its operation identity and reconciles before any further conflicting request.
+
+### Next acceptance gate
+
+Execute all twelve PAYMENT-LIFECYCLE.md scenarios against pinned Rust and Atto implementations; reject over-capture and duplicate effects.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
