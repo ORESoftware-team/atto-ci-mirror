@@ -38,3 +38,19 @@ Design target: portfolio risk simulations, not validated predictive scoring.
 Implement deterministic stress scenarios, expected-loss assumptions, concentration limits and sensitivity tests; document model uncertainty.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Risk calculations. Underwriting and loan terms feed exposure models; private credit and treasury consume results.
+
+### Representative scenario
+
+Stress a simulated portfolio under rising default and delayed repayments; show assumptions and uncertainty.
+
+### Next acceptance gate
+
+Implement checked loss calculations, concentration scenarios and model validation.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
