@@ -1,0 +1,7 @@
+# Scalar transaction lifecycle differential v1
+
+Atto reducer uses scalar codes pending=0, authorized=1, posted=2, rejected=3 and invalid=-1. Compare 36 pairs including out-of-domain codes -1 and 4, plus all 216 three-step histories preserving state on rejected transitions. Every case compiles an actual guest with the existing pinned Rust/Wasm compiler, executes it without imports and checks the panic code, and records source/artifact hashes. A mismatched typed match arm must fail E_TYPE without an artifact. The Rust oracle uses the exact test-only snapshot from ah-transactions.rs commit 264cbe52fe85175140a4a38fe91664efa61ea2f6, blob 547d11a199e00974000050db28171b932e3d7203; CI verifies the local blob. This is bounded scalar reducer qualification, not actor execution, messaging, ledger posting, persistent state or full backend parity. Node is used only as the Wasm runner and fixture compiler harness. Status: corrected candidate, executed qualification pending.
+
+## Compiler compatibility
+
+Initial [CI 47183216234](https://github.com/atto-holdings/ah-platform-conformance.atto/actions/runs/47183216234) passed existing scalar tests but rejected nested match expressions with E_UNSUPPORTED on the first lifecycle fixture. The reducer now uses separate scalar switch functions based on the pinned compiler's noalloc-scalar-switch-guest fixture. All reference outcomes remain strict, and histories are expanded to every length-three sequence over the six target codes. No claim that nested match or typed ADTs have been qualified by this change.
