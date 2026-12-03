@@ -1,5 +1,5 @@
 7e9982f3064a00a62f756365ac9820316dc415c4 src/financial.rs
-d43a6bad3e3dc7766491d759e40ffe0620392af2 src/ledger.rs
+e150e6a2c1d13ea695fa98c8f6c86527a965cf84 src/ledger.rs
 6a142f150c236357088122c539b5ed47cfae3ecd src/lending.rs
 d4eece645da9e8d8067b1147797d83d0a05adf11 src/authorization.rs
 8640d6e418d17241f7024c57e43886c9b9f6ddfd src/currencies.rs

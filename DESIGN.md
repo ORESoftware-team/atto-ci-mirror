@@ -3,7 +3,7 @@
 Simulation and test-only copies of exact upstream Rust source; these are not independent production forks. No credentials or external access required for CI. Refresh the source and manifests together from approved upstream commits. No persistent state, authenticated sessions, real funds, or live services. Snapshot checks confirm local Git blob identity, not remote provenance during CI.
 
 - ah-financial-core.rs 52ab5ab6216bbef07d484e5e28a48bdad9f6a511 src/lib.rs blob 7e9982f3064a00a62f756365ac9820316dc415c4
-- ah-ledger.rs 5f8b0535cde6df08d8ba7c2c8190e02756fdebd6 src/lib.rs blob d43a6bad3e3dc7766491d759e40ffe0620392af2
+- ah-ledger.rs bc09d99a95a6d35d9d4fd8f5e31548879110f6d8 src/lib.rs blob e150e6a2c1d13ea695fa98c8f6c86527a965cf84
 - ah-lending.rs ac1724391fb37a70059545dabfcdf3bdefd2eced src/lib.rs blob 6a142f150c236357088122c539b5ed47cfae3ecd
 - ah-authorization.rs 6f311baa2e302abc07b6354dd74ffdd25be64c35 src/lib.rs blob d4eece645da9e8d8067b1147797d83d0a05adf11
 

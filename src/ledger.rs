@@ -67,6 +67,43 @@ impl<A: Copy + Ord, C: Copy + Ord, I: Copy + Ord> IdentifiedLedger<A, C, I> {
     }
 }
 
+/// An in-memory book partitioned by entity. Each operation is balanced and
+/// idempotent within exactly one entity; this is not an authorization boundary.
+pub struct EntityLedger<E, A, C, I> {
+    books: BTreeMap<E, IdentifiedLedger<A, C, I>>,
+}
+
+impl<E, A, C, I> Default for EntityLedger<E, A, C, I> {
+    fn default() -> Self {
+        Self {
+            books: BTreeMap::new(),
+        }
+    }
+}
+
+impl<E: Copy + Ord, A: Copy + Ord, C: Copy + Ord, I: Copy + Ord> EntityLedger<E, A, C, I> {
+    pub fn balance(&self, entity: E, account: A, asset: C) -> i128 {
+        self.books
+            .get(&entity)
+            .map_or(0, |book| book.balance(account, asset))
+    }
+
+    pub fn post(
+        &mut self,
+        entity: E,
+        operation: I,
+        entries: &[IdentifiedPosting<A, C>],
+    ) -> Result<(), Error> {
+        if let Some(book) = self.books.get_mut(&entity) {
+            return book.post(operation, entries);
+        }
+        let mut book = IdentifiedLedger::default();
+        book.post(operation, entries)?;
+        self.books.insert(entity, book);
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,42 +142,5 @@ mod tests {
         );
         assert_eq!(l.balance(1, 1), i128::MAX);
         assert_eq!(l.balance(2, 1), -i128::MAX);
-    }
-}
-
-/// An in-memory book partitioned by entity. Each operation is balanced and
-/// idempotent within exactly one entity; this is not an authorization boundary.
-pub struct EntityLedger<E, A, C, I> {
-    books: BTreeMap<E, IdentifiedLedger<A, C, I>>,
-}
-
-impl<E, A, C, I> Default for EntityLedger<E, A, C, I> {
-    fn default() -> Self {
-        Self {
-            books: BTreeMap::new(),
-        }
-    }
-}
-
-impl<E: Copy + Ord, A: Copy + Ord, C: Copy + Ord, I: Copy + Ord> EntityLedger<E, A, C, I> {
-    pub fn balance(&self, entity: E, account: A, asset: C) -> i128 {
-        self.books
-            .get(&entity)
-            .map_or(0, |book| book.balance(account, asset))
-    }
-
-    pub fn post(
-        &mut self,
-        entity: E,
-        operation: I,
-        entries: &[IdentifiedPosting<A, C>],
-    ) -> Result<(), Error> {
-        if let Some(book) = self.books.get_mut(&entity) {
-            return book.post(operation, entries);
-        }
-        let mut book = IdentifiedLedger::default();
-        book.post(operation, entries)?;
-        self.books.insert(entity, book);
-        Ok(())
     }
 }
