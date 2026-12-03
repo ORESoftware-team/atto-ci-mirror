@@ -38,3 +38,19 @@ Design target: explainable simulated assessments, not binding credit decisions.
 Define synthetic borrower facts, transparent decision reasons, missing-data handling, policy versions and fairness review; test rejection and boundary cases.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Borrower assessment. Identity supplies applicant facts; lending owns product rules; credit risk consumes assessments; Atto underwriting coordinates reviews.
+
+### Representative scenario
+
+A missing financial statement produces an incomplete-evidence decision rather than a fabricated score.
+
+### Next acceptance gate
+
+Implement versioned reason codes, deterministic evidence tests and explicit reviewer decisions.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
