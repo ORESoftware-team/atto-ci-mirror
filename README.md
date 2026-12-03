@@ -37,3 +37,19 @@ Design target: no live banking frontend or credential collection.
 Build accessible Rust/WASM simulation screens for balances and transfers, explicit error states, session expiry and test fixtures.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Digital customer interface. Consume the typed SDK and bank API; identity and authorization remain server-side. Corporate website is separate.
+
+### Representative scenario
+
+Render a synthetic account transfer as pending until a confirmed receipt arrives; show expired sessions and errors.
+
+### Next acceptance gate
+
+Accessible Rust/WASM screens, synthetic fixtures and no direct ledger access.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
