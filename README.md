@@ -38,3 +38,19 @@ Design target: proposed minority participation, not issuance of securities.
 Define exact basis-point/rational terms, dilution and expiry semantics, affiliate attribution and reservation integration; test the 100 bps ceiling.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Equity terms and invariants. Cap table owns reservations; lending uses eligibility checks; Atto equity coordinates company workflows.
+
+### Representative scenario
+
+Reject a 50 bps commitment if 60 bps is already reserved across affiliates.
+
+### Next acceptance gate
+
+Define fully diluted denominator, exact rational terms, expiry and atomic cap checks.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
