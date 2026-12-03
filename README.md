@@ -37,3 +37,19 @@ Initial goal: a Rust CLI for local development and audited operator workflows.
 Add environment selection, read-only commands, synthetic transfer demonstrations and negative permission tests; exclude production override commands.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Operator/developer interface. SDK handles requests; sandbox provides local synthetic operations; authorization gates commands; never directly edit ledger state.
+
+### Representative scenario
+
+An operator inspects a pending transaction and requests reconciliation rather than force-settling it.
+
+### Next acceptance gate
+
+Implement explicit environment selection, safe defaults and test denial of unauthorized actions.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
