@@ -1,0 +1,30 @@
+; Signed full-width index guard versus a narrow representation.
+(set-logic QF_BV)
+(declare-const idx (_ BitVec 64))
+(declare-const len (_ BitVec 64))
+(assert (bvule len #x000000007fffffff))
+(define-fun admitted () Bool (and (bvsge idx #x0000000000000000) (bvslt idx len)))
+(define-fun narrow () (_ BitVec 32) ((_ extract 31 0) idx))
+; For admitted indices, narrowing preserves the exact signed integer.
+(push)
+(assert admitted)
+(assert (not (= idx ((_ sign_extend 32) narrow))))
+(check-sat)
+(pop)
+; Unsigned full-width comparison is equivalent on nonnegative bounded lengths.
+(push)
+(assert (not (= admitted (bvult idx len))))
+(check-sat)
+(pop)
+; Mutation: narrowing before checking may admit an invalid original index.
+(push)
+(assert (not admitted))
+(assert (and (bvsge narrow #x00000000) (bvslt narrow ((_ extract 31 0) len))))
+(check-sat)
+(pop)
+; Mutation: missing lower bound admits negative index.
+(push)
+(assert (not admitted))
+(assert (bvslt idx len))
+(check-sat)
+(pop)
