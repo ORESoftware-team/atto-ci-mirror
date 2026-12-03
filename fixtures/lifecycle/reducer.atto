@@ -1,15 +1,32 @@
 // Scalar transaction lifecycle v1: pending=0, authorized=1, posted=2, rejected=3.
 // -1 denotes an invalid state/transition; no financial side effects.
+fnc pending_target(int target): int {
+    do switch target over
+        case 1: return 1;
+        case 3: return 3;
+        default: return -1;
+    end;
+}
+fnc authorized_target(int target): int {
+    do switch target over
+        case 2: return 2;
+        case 3: return 3;
+        default: return -1;
+    end;
+}
 fnc transition(int current, int target): int {
-    return match current over
-        on 0 -> match target over on 1 -> 1, on 3 -> 3, on _ -> -1 end,
-        on 1 -> match target over on 2 -> 2, on 3 -> 3, on _ -> -1 end,
-        on _ -> -1
+    do switch current over
+        case 0: return pending_target(target);
+        case 1: return authorized_target(target);
+        default: return -1;
     end;
 }
 fnc apply_transition(int current, int target): int {
     val int result = transition(current, target);
-    return match result over
-        on 1 -> 1, on 2 -> 2, on 3 -> 3, on _ -> current
+    do switch result over
+        case 1: return 1;
+        case 2: return 2;
+        case 3: return 3;
+        default: return current;
     end;
 }

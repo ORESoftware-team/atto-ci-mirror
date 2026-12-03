@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const [compiler, work, expected] = process.argv.slice(2);
 const reducer = readFileSync(new URL('./reducer.atto', import.meta.url), 'utf8');
 const lines = readFileSync(expected, 'utf8').trim().split('\n');
-assert.equal(lines.length, 42);
+assert.equal(lines.length, 252);
 const seen = new Set();
 let pairs = 0, histories = 0;
 for (const line of lines) {
@@ -50,7 +50,7 @@ for (const line of lines) {
   console.log('PASS ' + key + '=' + result + ' source=' + hash(readFileSync(src)) + ' wasm=' + hash(bytes));
 }
 assert.equal(pairs, 36);
-assert.equal(histories, 6);
+assert.equal(histories, 216);
 const neg = join(work, 'negative.atto');
 const output = join(work, 'negative.wasm');
 writeFileSync(neg, 'pub fnc main(): int { val int chosen = match true over on true -> { return false; } on false -> { return 7; } end; return chosen; }\n');
@@ -58,4 +58,4 @@ const rejection = spawnSync(compiler, [neg, '-o', output], { encoding: 'utf8', t
 assert.equal(rejection.status, 1, rejection.stderr);
 assert.ok(rejection.stderr.includes('E_TYPE'), rejection.stderr);
 assert.ok(!existsSync(output));
-console.log('PASS transaction reducer pairs=36 histories=6 negative=E_TYPE');
+console.log('PASS transaction reducer pairs=36 histories=216 negative=E_TYPE');

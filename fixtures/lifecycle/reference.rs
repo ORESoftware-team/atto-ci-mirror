@@ -26,16 +26,20 @@ fn main() {
             println!("pair {from} {to} {}", decide(from, to));
         }
     }
-    for targets in [[1, 2, 3], [1, 3, 2], [2, 1, 2], [3, 1, 2], [1, 1, 2], [4, -1, 3]] {
-        let mut state = 0;
-        let mut trace = 0;
-        for target in targets {
-            let next = decide(state, target);
-            if next != -1 {
-                state = next;
+    for a in -1..=4 {
+        for b in -1..=4 {
+            for c in -1..=4 {
+                let mut state = 0;
+                let mut trace = 0;
+                for target in [a, b, c] {
+                    let next = decide(state, target);
+                    if next != -1 {
+                        state = next;
+                    }
+                    trace = trace * 10 + state;
+                }
+                println!("history {a} {b} {c} {trace}");
             }
-            trace = trace * 10 + state;
         }
-        println!("history {} {} {} {trace}", targets[0], targets[1], targets[2]);
     }
 }
