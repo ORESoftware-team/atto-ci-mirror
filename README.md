@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns liquidity and funding exposure; ledger and reconciliation supply verified accounting data; settlement and partners supply external obligations. Treasury cannot fabricate ledger balances.
+
+## Implementation baseline and next milestones
+
+Design target: treasury simulation and risk reporting.
+
+Model liquidity buckets, cash-flow forecasts, reserve scenarios and stress tests using synthetic balances.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
