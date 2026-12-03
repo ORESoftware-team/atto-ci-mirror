@@ -1,0 +1,67 @@
+// Candidate: actual bounded capture actor; helper bodies inserted from
+// effect_reducer.atto by the CI generator as private actor-local methods.
+// Mail uses the fixture's fourteen action codes, not a production wire format.
+define actor CapturePayment as
+    let int a = 0;
+    let int b = 0;
+    let int x = 0;
+    let int y = 0;
+    let int captured = 0;
+    let int revision = 2;
+    let int epoch = 1;
+    let int witness = 0;
+
+    // INSERT_EFFECT_METHODS
+
+    operation(int code): int {
+        if code eq 4 || code eq 8 then return 2; fi
+        if code eq 5 || code eq 7 || code eq 9 then return 3; fi
+        if code eq 6 then return 4; fi
+        if code eq 13 then return 5; fi
+        return 1;
+    }
+    context_mode(int code): int {
+        if code eq 10 then return 1; fi
+        if code eq 11 then return 2; fi
+        if code eq 12 then return 3; fi
+        return 0;
+    }
+    request_amount(int code): int {
+        if code eq 2 || code eq 7 then return 4; fi
+        if code eq 4 || code eq 8 || code eq 13 then return 0; fi
+        if code eq 14 then return 11; fi
+        return 3;
+    }
+    receive(ActorMail<int> mail): void {
+        val op = self.operation(mail.value);
+        val mode = self.context_mode(mail.value);
+        val amount = self.request_amount(mail.value);
+        val second = mail.value eq 3 || mail.value eq 8 || mail.value eq 9;
+        let int selected = self.a;
+        let int other = self.b;
+        let int prior = self.x;
+        if second then
+            selected = self.b;
+            other = self.a;
+            prior = self.y;
+        fi
+        val decision = self.effect_decision(op, mode, amount, selected, prior, other, self.captured);
+        val na = self.next_slot(op, !second, self.a, decision);
+        val nb = self.next_slot(op, second, self.b, decision);
+        val nx = self.next_intent_amount(!second, self.x, amount, decision);
+        val ny = self.next_intent_amount(second, self.y, amount, decision);
+        val nc = self.next_capture(op, selected, amount, self.captured, decision);
+        val nr = self.next_revision(self.a, self.b, na, nb, self.revision);
+        val ne = self.next_epoch(op, self.epoch);
+        self.a = na;
+        self.b = nb;
+        self.x = nx;
+        self.y = ny;
+        self.captured = nc;
+        self.revision = nr;
+        self.epoch = ne;
+        self.witness = (((self.witness * 16 + decision) * 16 + nc) * 16 + nr) * 16 + ne;
+        stdio.println(self.witness);
+        return;
+    }
+end
