@@ -38,3 +38,19 @@ Design target: no trading, securities custody or investment solicitation.
 Implement mock provider, instrument mapping, corporate action events and stale-data tests; require licensing and partner approval before execution.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Investment provider interfaces. Assets define instruments; portfolio and order management consume normalized records; reconciliation checks provider facts.
+
+### Representative scenario
+
+A partial fill and cancellation arrive out of order: retain authoritative fill evidence.
+
+### Next acceptance gate
+
+Define simulated provider contracts, normalized events and explicit no-live-trading defaults.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
