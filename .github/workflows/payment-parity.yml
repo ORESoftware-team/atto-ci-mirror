@@ -52,3 +52,9 @@ jobs:
         run: rustc +1.85.1 --edition=2024 -D warnings ci/effect_oracle.rs -o "$RUNNER_TEMP/effect-oracle"
       - name: Execute 2744 compiled capture-effect histories
         run: node ci/effect-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/effect-oracle"
+      - name: Build independent typed effect admission oracle
+        run: |
+          sha256sum src/effect_admission.atto ci/effect_admission_oracle.rs ci/effect_parity.mjs
+          rustc +1.85.1 --edition=2024 -D warnings ci/effect_admission_oracle.rs -o "$RUNNER_TEMP/effect-admission-oracle"
+      - name: Execute 480 compiled effect admission decisions against Rust
+        run: node ci/effect_parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/effect-admission-oracle"
