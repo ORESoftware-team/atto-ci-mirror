@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns transaction requests, state transitions and idempotency; ledger commits accounting facts; settlement and payment rails handle external execution; audit records evidence.
+
+## Implementation baseline and next milestones
+
+Design target: transaction orchestration, not a direct balance writer.
+
+Define stable request identity, legal transitions and failure semantics; integrate ledger posting; test retry conflicts and interruption at each transition.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
