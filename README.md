@@ -19,6 +19,12 @@ Organization policy: [.github](https://github.com/atto-holdings/.github). Archit
 
 Rust 2024; no Python source, scripts or tooling. For initialized Cargo projects: `cargo fmt --all -- --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test --all-targets --all-features`. Add boundary, invariant, failure and cross-repository contract tests.
 
+## Current implementation (December 3, 2026)
+
+A Rust 2024 in-memory journal with per-asset balance checks, checked amounts, staged postings and idempotency. Durable storage, typed asset identity and crash recovery remain future work.
+
+Root Cargo manifest and local CI configuration are present on `main`. CI includes tracked Python-artifact rejection; execution and complete coverage are not established by this audit.
+
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
