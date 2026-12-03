@@ -210,7 +210,10 @@ fn start(p: &mut Payment, id: u64, kind: Kind, amount: i64) -> Effect {
 
 fn apply(p: &mut Payment, id: u64, kind: Kind, amount: i64) {
     let effect = start(p, id, kind, amount);
-    assert_eq!(send(p, id + 1, Command::Receipt(effect, true)), Ok(Outcome::Applied));
+    assert_eq!(
+        send(p, id + 1, Command::Receipt(effect, true)),
+        Ok(Outcome::Applied)
+    );
 }
 
 fn rejected(p: &mut Payment, id: u64, command: Command, expected: Reject) {
@@ -224,7 +227,12 @@ fn p01_p02_capture_limits() {
     let mut p = Payment::new();
     apply(&mut p, 1, Kind::Authorize, 1000);
     apply(&mut p, 3, Kind::Capture, 600);
-    rejected(&mut p, 5, Command::Start(Kind::Capture, 401), Reject::Invalid);
+    rejected(
+        &mut p,
+        5,
+        Command::Start(Kind::Capture, 401),
+        Reject::Invalid,
+    );
     apply(&mut p, 5, Kind::Capture, 400);
     assert_eq!(p.captured, 1000);
 }
@@ -235,11 +243,35 @@ fn p03_p04_identical_replay_and_conflict() {
     apply(&mut p, 1, Kind::Authorize, 1000);
     let revision = p.revision;
     let e = start(&mut p, 3, Kind::Capture, 600);
-    assert_eq!(send(&mut p, 4, Command::Receipt(e, true)), Ok(Outcome::Applied));
+    assert_eq!(
+        send(&mut p, 4, Command::Receipt(e, true)),
+        Ok(Outcome::Applied)
+    );
     let before = p.clone();
-    assert_eq!(p.submit((1, 2, 1), 1, revision, 3, Command::Start(Kind::Capture, 600)), Ok(Outcome::Pending(e)));
-    assert_eq!(p.submit((1, 2, 1), 1, revision, 3, Command::Start(Kind::Capture, 601)), Err(Reject::Conflict));
-    assert_eq!(send(&mut p, 5, Command::Receipt(e, true)), Ok(Outcome::DuplicateReceipt));
+    assert_eq!(
+        p.submit(
+            (1, 2, 1),
+            1,
+            revision,
+            3,
+            Command::Start(Kind::Capture, 600)
+        ),
+        Ok(Outcome::Pending(e))
+    );
+    assert_eq!(
+        p.submit(
+            (1, 2, 1),
+            1,
+            revision,
+            3,
+            Command::Start(Kind::Capture, 601)
+        ),
+        Err(Reject::Conflict)
+    );
+    assert_eq!(
+        send(&mut p, 5, Command::Receipt(e, true)),
+        Ok(Outcome::DuplicateReceipt)
+    );
     assert_eq!(p, before);
 }
 
@@ -249,7 +281,12 @@ fn p05_refund_bound() {
     apply(&mut p, 1, Kind::Authorize, 1000);
     apply(&mut p, 3, Kind::Capture, 600);
     apply(&mut p, 5, Kind::Settle, 500);
-    rejected(&mut p, 7, Command::Start(Kind::Refund, 501), Reject::Invalid);
+    rejected(
+        &mut p,
+        7,
+        Command::Start(Kind::Refund, 501),
+        Reject::Invalid,
+    );
     apply(&mut p, 7, Kind::Refund, 500);
     assert_eq!(p.refunded, 500);
 }
@@ -259,14 +296,28 @@ fn p06_p07_uncertain_requires_matching_receipt() {
     let mut p = Payment::new();
     apply(&mut p, 1, Kind::Authorize, 1000);
     let e = start(&mut p, 3, Kind::Capture, 600);
-    assert_eq!(send(&mut p, 4, Command::Uncertain(e)), Ok(Outcome::Uncertain));
+    assert_eq!(
+        send(&mut p, 4, Command::Uncertain(e)),
+        Ok(Outcome::Uncertain)
+    );
     assert_eq!(p.captured, 0);
-    rejected(&mut p, 5, Command::Start(Kind::Release, 400), Reject::Pending);
+    rejected(
+        &mut p,
+        5,
+        Command::Start(Kind::Release, 400),
+        Reject::Pending,
+    );
     let wrong = Effect { amount: 601, ..e };
     rejected(&mut p, 5, Command::Receipt(wrong, true), Reject::Receipt);
-    assert_eq!(send(&mut p, 5, Command::Receipt(e, true)), Ok(Outcome::Applied));
+    assert_eq!(
+        send(&mut p, 5, Command::Receipt(e, true)),
+        Ok(Outcome::Applied)
+    );
     let before = p.clone();
-    assert_eq!(send(&mut p, 6, Command::Receipt(e, true)), Ok(Outcome::DuplicateReceipt));
+    assert_eq!(
+        send(&mut p, 6, Command::Receipt(e, true)),
+        Ok(Outcome::DuplicateReceipt)
+    );
     rejected(&mut p, 6, Command::Receipt(e, false), Reject::Receipt);
     assert_eq!(p, before);
     assert_eq!(p.captured, 600);
@@ -299,8 +350,14 @@ fn p10_scope_revision_epoch_reject_before_mutation() {
 fn failed_effect_can_be_reconciled_without_applying_money() {
     let mut p = Payment::new();
     let e = start(&mut p, 1, Kind::Authorize, 10);
-    assert_eq!(send(&mut p, 2, Command::Uncertain(e)), Ok(Outcome::Uncertain));
-    assert_eq!(send(&mut p, 3, Command::Receipt(e, false)), Ok(Outcome::Failed));
+    assert_eq!(
+        send(&mut p, 2, Command::Uncertain(e)),
+        Ok(Outcome::Uncertain)
+    );
+    assert_eq!(
+        send(&mut p, 3, Command::Receipt(e, false)),
+        Ok(Outcome::Failed)
+    );
     assert_eq!(p.authorized, 0);
     apply(&mut p, 4, Kind::Authorize, 10);
     assert_eq!(p.authorized, 10);
@@ -309,7 +366,12 @@ fn failed_effect_can_be_reconciled_without_applying_money() {
 #[test]
 fn p12_limit_and_revision_overflow_are_atomic() {
     let mut p = Payment::new();
-    rejected(&mut p, 1, Command::Start(Kind::Authorize, i64::MIN), Reject::Invalid);
+    rejected(
+        &mut p,
+        1,
+        Command::Start(Kind::Authorize, i64::MIN),
+        Reject::Invalid,
+    );
     apply(&mut p, 1, Kind::Authorize, i64::MAX);
     apply(&mut p, 3, Kind::Capture, i64::MAX);
     rejected(&mut p, 5, Command::Start(Kind::Capture, 1), Reject::Invalid);
