@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Compares ledger facts against independently obtained settlement, partner and blockchain records; audit stores findings; treasury and product operators resolve exceptions. It must not silently adjust balances.
+
+## Implementation baseline and next milestones
+
+Design target: read-only comparison and controlled correction proposals.
+
+Define immutable input snapshots, matching rules and discrepancy classifications; produce proposed correction entries and verify conservation and repeatability.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
