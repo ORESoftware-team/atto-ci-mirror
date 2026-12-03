@@ -28,3 +28,15 @@ Root Cargo manifest and local CI configuration are present on `main`. CI include
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns the authoritative append-only posting boundary. `ah-financial-core.rs` and `ah-currencies.rs` supply exact amounts and asset identity; accounts supplies account lifecycle; transactions requests postings; reconciliation compares external facts to journal entries. Product services must not directly mutate balances.
+
+## Implementation baseline and next milestones
+
+In-memory staged balanced postings and exact ordered idempotency are implemented; not crash-safe or persistent.
+
+Add typed account and asset IDs, durable atomic storage, entity isolation, concurrency/overdraft controls, journal replay and reconciliation tests.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
