@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Orchestrates business and startup financing; lending owns loan rules, underwriting and credit risk own assessments, equity and cap-table own commitment tracking, ledger owns accounting, private credit models separate funding.
+
+## Implementation baseline and next milestones
+
+Product target: USD 20,000–50,000 loans and at most 1% aggregate equity participation; no actual loan offers.
+
+Build a synthetic application-to-repayment workflow, explicit approvals and atomic affiliate equity reservations; keep debt-only option.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
