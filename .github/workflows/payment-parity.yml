@@ -22,7 +22,7 @@ jobs:
           done < <(git ls-files -z)
           git rev-parse HEAD
           git rev-parse 'HEAD^{tree}'
-          sha256sum src/amount_reducer.atto ci/payment_snapshot.rs ci/oracle.rs ci/parity.mjs
+          sha256sum src/amount_reducer.atto ci/payment_snapshot.rs ci/oracle.rs ci/parity.mjs src/history_reducer.atto ci/history_oracle.rs ci/history-parity.mjs
           test "$(git hash-object ci/payment_snapshot.rs)" = '643fa7f985e1ad0376fedab5969c51188beb69bf'
       - name: Build pinned public compiler
         shell: bash
@@ -44,6 +44,10 @@ jobs:
         run: rustc +1.85.1 --edition=2024 -D warnings ci/oracle.rs -o "$RUNNER_TEMP/payment-oracle"
       - name: Execute 270 compiled guest decisions against Rust
         run: node ci/parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/payment-oracle"
+      - name: Build sequential Rust payment oracle
+        run: rustc +1.85.1 --edition=2024 -D warnings ci/history_oracle.rs -o "$RUNNER_TEMP/history-oracle"
+      - name: Execute 384 compiled sequential payment histories
+        run: node ci/history-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/history-oracle"
       - name: Build actual Rust effect admission oracle
         run: |
           sha256sum src/effect_admission.atto ci/effect_oracle.rs ci/effect_parity.mjs
