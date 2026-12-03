@@ -45,6 +45,8 @@ fn run(kind: i128, seed: &[(i128, i128)], history: &[Action]) {
     let init = p.amounts();
     let revision = p.context().revision;
     let mut outcomes = 0_i128;
+    let actor_turns = std::env::args().any(|arg| arg == "--actor-turns");
+    let mut turns = Vec::new();
     for &(op, mode, slot, k, n) in history {
         let mut ctx=p.context();
         match mode {
@@ -72,6 +74,10 @@ fn run(kind: i128, seed: &[(i128, i128)], history: &[Action]) {
             assert_eq!(p.context(),old);
         }
         outcomes=outcomes*16+result;
+        if actor_turns {
+            let a=p.amounts();
+            turns.extend([result,a.authorized,a.captured,a.released,a.settled,a.refunded,i128::from(p.context().revision),i128::from(p.context().epoch)]);
+        }
     }
     let a=p.amounts();
     let mut witness=outcomes;
@@ -82,6 +88,10 @@ fn run(kind: i128, seed: &[(i128, i128)], history: &[Action]) {
     assert!(i64::try_from(witness).is_ok());
     print!("{witness} {kind} {} {} {} {} {} {revision}",init.authorized,init.captured,init.released,init.settled,init.refunded);
     for &(op,m,slot,k,n) in history {print!(" {op} {m} {slot} {k} {n}");}
+    if actor_turns {
+        print!(" |");
+        for value in turns { print!(" {value}"); }
+    }
     println!();
 }
 fn main() {

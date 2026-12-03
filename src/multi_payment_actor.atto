@@ -1,0 +1,101 @@
+// Bounded simulation-only actor template. CI inserts seed values and the
+// already qualified scalar reducer helpers as private actor-local methods.
+define actor MultiPayment as
+    let int authorized = SEED_AUTHORIZED;
+    let int captured = SEED_CAPTURED;
+    let int released = SEED_RELEASED;
+    let int settled = SEED_SETTLED;
+    let int refunded = SEED_REFUNDED;
+    let int revision = SEED_REVISION;
+    let int epoch = 1;
+    let int a = 0;
+    let int b = 0;
+    let int x = 0;
+    let int y = 0;
+    let int kind_a = 0;
+    let int kind_b = 0;
+
+    // INSERT_MULTI_METHODS
+
+    operation(int code): int {
+        if code eq 4 then return 2; fi
+        if code eq 5 || code eq 7 || code eq 9 then return 3; fi
+        if code eq 6 then return 4; fi
+        if code eq 13 then return 5; fi
+        return 1;
+    }
+    context_mode(int code): int {
+        if code eq 10 then return 1; fi
+        if code eq 11 then return 2; fi
+        if code eq 12 then return 3; fi
+        return 0;
+    }
+    request_kind(int code): int {
+        if code eq 3 || code eq 7 || code eq 8 || code eq 9 then return SECONDARY_KIND; fi
+        return PRIMARY_KIND;
+    }
+    request_amount(int code): int {
+        if code eq 2 then return 4; fi
+        if code eq 4 || code eq 13 then return 0; fi
+        if code eq 14 then return 11; fi
+        return 3;
+    }
+    receive(ActorMail<int> mail): void {
+        if mail.value < 1 || mail.value > 14 then
+            stdio.println(-1);
+            return;
+        fi
+        val op = self.operation(mail.value);
+        val mode = self.context_mode(mail.value);
+        val kind = self.request_kind(mail.value);
+        val amount = self.request_amount(mail.value);
+        val second = mail.value eq 3 || mail.value eq 9;
+        let int selected = self.a;
+        let int other = self.b;
+        let int prior_amount = self.x;
+        let int prior_kind = self.kind_a;
+        if second then
+            selected = self.b;
+            other = self.a;
+            prior_amount = self.y;
+            prior_kind = self.kind_b;
+        fi
+        val applied = self.decide_amount(kind, self.authorized, self.captured, self.released, self.settled, self.refunded, amount);
+        val decision = self.multi_decision(op, mode, kind, amount, selected, prior_kind, prior_amount, other, applied, self.authorized);
+        val next_slot_a = self.next_slot(op, !second, self.a, decision);
+        val next_slot_b = self.next_slot(op, second, self.b, decision);
+        val next_amount_a = self.next_intent_amount(!second, self.x, amount, decision);
+        val next_amount_b = self.next_intent_amount(second, self.y, amount, decision);
+        val next_kind_a = self.next_intent_amount(!second, self.kind_a, kind, decision);
+        val next_kind_b = self.next_intent_amount(second, self.kind_b, kind, decision);
+        val next_authorized = self.multi_next_amount(op, selected, decision, kind, 1, self.authorized, applied);
+        val next_captured = self.multi_next_amount(op, selected, decision, kind, 2, self.captured, applied);
+        val next_released = self.multi_next_amount(op, selected, decision, kind, 3, self.released, applied);
+        val next_settled = self.multi_next_amount(op, selected, decision, kind, 4, self.settled, applied);
+        val next_refunded = self.multi_next_amount(op, selected, decision, kind, 5, self.refunded, applied);
+        val next_revision_value = self.next_revision(self.a, self.b, next_slot_a, next_slot_b, self.revision);
+        val next_epoch_value = self.next_epoch(op, self.epoch);
+        self.a = next_slot_a;
+        self.b = next_slot_b;
+        self.x = next_amount_a;
+        self.y = next_amount_b;
+        self.kind_a = next_kind_a;
+        self.kind_b = next_kind_b;
+        self.authorized = next_authorized;
+        self.captured = next_captured;
+        self.released = next_released;
+        self.settled = next_settled;
+        self.refunded = next_refunded;
+        self.revision = next_revision_value;
+        self.epoch = next_epoch_value;
+        stdio.println(decision);
+        stdio.println(next_authorized);
+        stdio.println(next_captured);
+        stdio.println(next_released);
+        stdio.println(next_settled);
+        stdio.println(next_refunded);
+        stdio.println(next_revision_value);
+        stdio.println(next_epoch_value);
+        return;
+    }
+end
