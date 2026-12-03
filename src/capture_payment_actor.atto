@@ -33,6 +33,12 @@ define actor CapturePayment as
         return 3;
     }
     receive(ActorMail<int> mail): void {
+        // Only the closed fixture command vocabulary is admitted.
+        // Invalid codes never touch financial state or the valid-turn witness.
+        if mail.value < 1 || mail.value > 14 then
+            stdio.println(-1);
+            return;
+        fi
         val op = self.operation(mail.value);
         val mode = self.context_mode(mail.value);
         val amount = self.request_amount(mail.value);
