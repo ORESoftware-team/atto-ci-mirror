@@ -63,3 +63,7 @@ Keep the existing current-status section accurate. Review the [engineering chart
 ## PostgreSQL ledger reference milestone
 
 [Merged PR #3](https://github.com/atto-holdings/ah-ledger.rs/pull/3) adds a separate PostgreSQL 16 simulation journal and balance model. [Design and constraints](POSTGRES-LEDGER.md); [executed CI](https://github.com/atto-holdings/ah-ledger.rs/actions/runs/47178500423). Ordered replay, checked i128 intermediate totals, per-asset conservation, late overflow rollback, competing operation IDs, integer validation and book isolation passed. Existing in-memory API remains unchanged. Native Rust driver, authenticated access, ledger/workflow atomic integration, account registry, and ledger-specific server-crash tests remain open.
+
+## Atomic workflow integration milestone
+
+[ah-storage.rs PR #5](https://github.com/atto-holdings/ah-storage.rs/pull/5) integrates the pinned ledger SQL migration with workflow resolution in one PostgreSQL transaction; [executed CI](https://github.com/atto-holdings/ah-storage.rs/actions/runs/47179387416) covers balanced posting, rollback on rejection, conflicting ledger IDs and exact replay. This is opt-in simulation integration, not an authenticated mandatory posting boundary. Native Rust adapter, domain validation and integrated-path crash qualification remain open.
