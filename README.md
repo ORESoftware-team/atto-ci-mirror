@@ -54,3 +54,10 @@ Build versioned capability matrix and audit decision reasons; legal review remai
 ### Contribution and evidence
 
 Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
+
+## Cross-organization finance collaboration
+
+- **Design peer:** [atto-xo-compliance.rs](https://github.com/atto-xo/atto-xo-compliance.rs). Compare versioned policy decisions, evidence and fail-closed controls while preserving jurisdiction-specific obligations.
+- **Local integration:** Use the related repositories and ownership boundaries above as planned contracts, not as proof of existing imports.
+- **[Questor Ledger](https://github.com/questor-ledger):** candidate for a design comparison; inventory and interfaces remain unverified.
+- **Evidence:** Exchange reviewed synthetic fixtures and versioned contracts only, with source revisions, negative cases and executed results. Do not exchange customer records, secrets, licensed feeds or balance access. Collaboration is proposed, not implemented or production-qualified.
