@@ -28,3 +28,15 @@ Root Cargo manifest and local CI configuration are present on `main`. CI include
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Test consumer-facing contracts across `ah-financial-core.rs`, `ah-ledger.rs`, `ah-lending.rs` and `ah-authorization.rs`; `ah-platform-sandbox.rs` exercises product workflows; `ah-formal-verification.rs` checks smaller models. No runtime service should depend on the harness.
+
+## Implementation baseline and next milestones
+
+The initial harness uses commit-pinned source snapshots and verifies their Git blob identities in CI; it does not establish live service compatibility.
+
+Refresh pinned snapshots; add cross-entity, multi-asset, failure and replay scenarios; migrate to explicit versioned dependencies when available.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
