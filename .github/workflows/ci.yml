@@ -23,3 +23,35 @@ jobs:
       - run: cargo +1.85.1 clippy --all-targets --all-features --locked -- -D warnings
       - run: cargo +1.85.1 test --all-targets --all-features --locked
       - run: cargo +1.85.1 test --all-targets --all-features --release --locked
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ah_test
+          POSTGRES_PASSWORD: synthetic_test_only
+          POSTGRES_DB: ah_ledger_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ah_test -d ah_ledger_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: ah_test
+      PGPASSWORD: synthetic_test_only
+      PGDATABASE: ah_ledger_test
+      PGCONNECT_TIMEOUT: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: rustup toolchain install 1.85.1 --profile minimal
+      - name: Execute PostgreSQL ledger integration test
+        run: cargo +1.85.1 test --locked --test postgres_ledger -- --ignored --nocapture
