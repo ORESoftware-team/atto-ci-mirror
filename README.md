@@ -50,3 +50,10 @@ This is sequential in-memory composition, not atomic cross-component persistence
 - [atto-holdings/ah-pay.rs/src/payment.rs at b7d2bf841342](https://github.com/atto-holdings/ah-pay.rs/blob/b7d2bf8413422698dc80d97cac762ff9085cad3d/src/payment.rs) — blob `643fa7f985e1ad0376fedab5969c51188beb69bf`.
 - [atto-holdings/ah-inbox-outbox.rs/src/lib.rs at 768933067e01](https://github.com/atto-holdings/ah-inbox-outbox.rs/blob/768933067e01f6a6d98823ec4eddea2e44d6adb3/src/lib.rs) — blob `5f21134cdefb4a00160b6e4a0825cad5fc35121d`.
 - [atto-holdings/ah-inbox-outbox.rs/src/journal.rs at 768933067e01](https://github.com/atto-holdings/ah-inbox-outbox.rs/blob/768933067e01f6a6d98823ec4eddea2e44d6adb3/src/journal.rs) — blob `a84acd45d2baa36ff3c61a78c163d144da1ba889`.
+
+## Cross-organization finance collaboration
+
+- **Design peer:** [atto-xo-chaos-tests](https://github.com/atto-xo/atto-xo-chaos-tests). Compare deterministic interruption, restart and ambiguous-effect scenarios using synthetic inputs.
+- **Local integration:** Use the related repositories and ownership boundaries above as planned contracts, not as proof of existing imports.
+- **[Questor Ledger](https://github.com/questor-ledger):** candidate for a design comparison; inventory and interfaces remain unverified.
+- **Evidence:** Exchange reviewed synthetic fixtures and versioned contracts only, with source revisions, negative cases and executed results. Do not exchange customer records, secrets, licensed feeds or balance access. Collaboration is proposed, not implemented or production-qualified.
