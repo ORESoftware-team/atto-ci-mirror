@@ -25,3 +25,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Digital account UI consuming `ah-platform-sdk.rs` and `ah-bank-api.rs`; identity manages sessions; authorization remains server-side; `atto-holdings.github.io` is the separate public corporate site.
+
+## Implementation baseline and next milestones
+
+Design target: no live banking frontend or credential collection.
+
+Build accessible Rust/WASM simulation screens for balances and transfers, explicit error states, session expiry and test fixtures.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
