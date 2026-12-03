@@ -1,2 +1,24 @@
 # ah-cards.rs
-Atto Holdings | ah-cards.rs
+
+Card payment domain and processor interfaces for Atto Holdings.
+
+## Mission and scope
+
+Model authorization, capture, reversal and disputes; do not store raw card data. These are target capabilities, not a claim of current implementation.
+
+## Repository relationships
+
+- [ah-pay.rs](https://github.com/atto-holdings/ah-pay.rs)
+- [ah-payment-rails.rs](https://github.com/atto-holdings/ah-payment-rails.rs)
+- [ah-fraud-detection.rs](https://github.com/atto-holdings/ah-fraud-detection.rs)
+- [ah-settlement.rs](https://github.com/atto-holdings/ah-settlement.rs)
+
+Organization policy: [.github](https://github.com/atto-holdings/.github). Architecture: [atto-holdings-docs](https://github.com/atto-holdings/atto-holdings-docs). These links describe intended boundaries, not necessarily existing Cargo dependencies.
+
+## Engineering and verification
+
+Rust 2024; no Python source, scripts or tooling. For initialized Cargo projects: `cargo fmt --all -- --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test --all-targets --all-features`. Add boundary, invariant, failure and cross-repository contract tests.
+
+## Readiness
+
+Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
