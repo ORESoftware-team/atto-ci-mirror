@@ -1,0 +1,67 @@
+// Candidate: generated scalar record table with eight retained identities.
+// Fixture vocabulary is generated from input actions, not expected outcomes.
+define actor IdentityPayment as
+    let int authorized = 0;
+    let int captured = 0;
+    let int released = 0;
+    let int settled = 0;
+    let int refunded = 0;
+    let int revision = 0;
+    let int epoch = 1;
+    // FIELDS
+    // METHODS
+    // VOCABULARY
+
+    receive(ActorMail<int> mail): void {
+        val op = self.operation(mail.value);
+        val mode = self.context_mode(mail.value);
+        val identity = self.identity(mail.value);
+        val kind = self.request_kind(mail.value);
+        val amount = self.request_amount(mail.value);
+        if op eq 0 then
+            stdio.println(-1);
+            return;
+        fi
+        let int slot = 0;
+        if identity > 0 then
+            // LOOKUP
+        fi
+        let bool found = slot > 0;
+        if !found && op eq 1 && identity > 0 then
+            // FREE
+        fi
+        let int selected = 0;
+        let int prior_kind = 0;
+        let int prior_amount = 0;
+        // READ
+        let int other = 0;
+        // PENDING
+        val applied = self.decide_amount(kind, self.authorized, self.captured, self.released, self.settled, self.refunded, amount);
+        let int decision = self.multi_decision(op, mode, kind, amount, selected, prior_kind, prior_amount, other, applied, self.authorized);
+        if op != 5 && mode eq 0 && identity eq 0 then decision = 16; fi
+        if op eq 1 && mode eq 0 && identity > 0 && slot eq 0 then decision = 15; fi
+        val next_authorized = self.multi_next_amount(op, selected, decision, kind, 1, self.authorized, applied);
+        val next_captured = self.multi_next_amount(op, selected, decision, kind, 2, self.captured, applied);
+        val next_released = self.multi_next_amount(op, selected, decision, kind, 3, self.released, applied);
+        val next_settled = self.multi_next_amount(op, selected, decision, kind, 4, self.settled, applied);
+        val next_refunded = self.multi_next_amount(op, selected, decision, kind, 5, self.refunded, applied);
+        let bool changed = false;
+        // WRITE
+        if changed then self.revision = self.revision + 1; fi
+        self.epoch = self.next_epoch(op, self.epoch);
+        self.authorized = next_authorized;
+        self.captured = next_captured;
+        self.released = next_released;
+        self.settled = next_settled;
+        self.refunded = next_refunded;
+        stdio.println(decision);
+        stdio.println(self.authorized);
+        stdio.println(self.captured);
+        stdio.println(self.released);
+        stdio.println(self.settled);
+        stdio.println(self.refunded);
+        stdio.println(self.revision);
+        stdio.println(self.epoch);
+        return;
+    }
+end
