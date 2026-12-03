@@ -99,3 +99,19 @@ jobs:
           "$work/reference" > "$work/expected.txt"
           sha256sum "$work/reference" "$work/expected.txt"
           node fixtures/lifecycle/compare.mjs "$compiler" "$work" "$work/expected.txt"
+      - name: Compare checked signed minor units on Rust-Wasm and JavaScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          js="$RUNNER_TEMP/atto-js"
+          git init "$js"
+          git -C "$js" fetch --depth=1 https://github.com/atto-lang/atto-source.js.git ade5a4c023b75a870877b0d2d6cd7f0adf7c5f53
+          git -C "$js" checkout --detach FETCH_HEAD
+          test "$(git -C "$js" rev-parse HEAD)" = ade5a4c023b75a870877b0d2d6cd7f0adf7c5f53
+          test "$(git -C "$js" rev-parse 'HEAD^{tree}')" = 0e0b4c1315057b31c9aa6ccd462333b43995e848
+          test -z "$(git -C "$js" status --porcelain)"
+          node --version
+          sha256sum fixtures/checked-money/*
+          rustc +1.85.1 --edition=2024 -C overflow-checks=yes fixtures/checked-money/reference.rs -o "$RUNNER_TEMP/money-oracle"
+          sha256sum "$RUNNER_TEMP/money-oracle"
+          node fixtures/checked-money/compare.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$js" "$RUNNER_TEMP/money-oracle"
