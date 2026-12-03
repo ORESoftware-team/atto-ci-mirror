@@ -1,0 +1,38 @@
+// Bounded multi-kind effect reducer, reusing the qualified amount and slot helpers.
+// All amounts are in the fixture's small nonnegative domain; no external effects.
+fnc multi_decision(op: int, context: int, kind: int, amount: int, status: int, prior_kind: int, prior_amount: int, other: int, admitted_amount: int, authorized: int): int {
+    if op eq 5 then return 13; fi
+    if context eq 1 then return 6; fi
+    if context eq 2 then return 7; fi
+    if op eq 1 then
+        if status > 0 then
+            if prior_kind != kind || prior_amount != amount then return 9; fi
+            return recorded_outcome(status);
+        fi
+        if pending_state(other) then return 10; fi
+        if context eq 3 then return 8; fi
+        if amount <= 0 then return 11; fi
+        if kind eq 1 && authorized > 0 then return 14; fi
+        if admitted_amount < 0 then return 11; fi
+        return 1;
+    fi
+    if status eq 0 then return 12; fi
+    if op eq 2 then
+        if status >= 2 then return recorded_outcome(status); fi
+        if context eq 3 then return 8; fi
+        return 3;
+    fi
+    if prior_kind != kind || prior_amount != amount then return 9; fi
+    if status >= 3 then
+        if op eq 3 && status eq 3 then return 4; fi
+        if op eq 4 && status eq 4 then return 5; fi
+        return 9;
+    fi
+    if context eq 3 then return 8; fi
+    if op eq 3 then return 4; fi
+    return 5;
+}
+fnc multi_next_amount(op: int, status: int, decision: int, kind: int, field: int, previous: int, applied: int): int {
+    if op eq 3 && decision eq 4 && pending_state(status) && kind eq field then return applied; fi
+    return previous;
+}
