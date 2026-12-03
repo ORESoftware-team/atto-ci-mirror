@@ -25,3 +25,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Consumes wire contracts from `ah-contracts.rs` and documented APIs from `ah-bank-api.rs`; identity supplies authenticated sessions. `ah-platform-cli.rs` and product UIs consume the SDK.
+
+## Implementation baseline and next milestones
+
+Initial goal: SDK for simulated services; no assumption of an available live API.
+
+Implement typed requests and responses, explicit errors, idempotency keys, deadlines and mock transport tests; never retry ambiguous writes without a stable key.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
