@@ -43,3 +43,7 @@ Keep the existing current-status section accurate. Review the [engineering chart
 ## Rust reference implementation evidence
 
 The Rust reference reducer is now merged in [ah-pay.rs PR #2](https://github.com/atto-holdings/ah-pay.rs/pull/2) with [executed CI](https://github.com/atto-holdings/ah-pay.rs/actions/runs/47174035100). It provides a baseline for checked payment transitions and uncertainty/replay scenarios. The crash scenario is only modeled in memory, not backed by durable storage. The bounded amount reducer now has executed cross-language comparison evidence; actor lifecycle and durable recovery equivalence remain unverified.
+
+## Signed Rust payment storage integration
+
+[ah-storage.rs PR #9](https://github.com/atto-holdings/ah-storage.rs/pull/9) now exercises a synthetic payment plan, real Ed25519 evidence verification using a test-only provider, separate scoped PostgreSQL logins, rollback, writer fencing and exact replay in a single Rust integration harness. [Executed CI](https://github.com/atto-holdings/ah-storage.rs/actions/runs/47185431568). This supplies a future host-side integration target for the Atto payment actor; it is not Atto guest execution, a production verification provider, an authenticated database evidence API or an actual payment service. Existing guest conformance work is separate.
