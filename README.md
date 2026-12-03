@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns invoice and line-item lifecycle; core/FX calculate exact totals, merchant and Financial consume invoices, Pay handles collection, ledger records accounting facts.
+
+## Implementation baseline and next milestones
+
+Design target: synthetic invoices, not tax/legal advice or live collections.
+
+Implement checked line totals, currency validation, state changes and partial settlement allocation; test rounding and duplicate receipts.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
