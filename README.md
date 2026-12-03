@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns equity and warrant terms; cap-table owns aggregate reservations and ownership tracking; lending enforces the loan product rules; Financial coordinates agreements.
+
+## Implementation baseline and next milestones
+
+Design target: proposed minority participation, not issuance of securities.
+
+Define exact basis-point/rational terms, dilution and expiry semantics, affiliate attribution and reservation integration; test the 100 bps ceiling.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
