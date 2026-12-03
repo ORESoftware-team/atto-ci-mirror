@@ -38,3 +38,19 @@ Design target: simulated policy evaluation, not a claim of regulatory compliance
 Define default-disabled country/product matrix, version rules, record reasoned decisions and test unknown jurisdictions; obtain qualified legal review before live use.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Jurisdiction policy. Identity and fraud detection supply evidence; products consult capability decisions; Atto compliance coordinates cases.
+
+### Representative scenario
+
+An unsupported jurisdiction fails closed instead of inheriting another jurisdiction's permissions.
+
+### Next acceptance gate
+
+Build versioned capability matrix and audit decision reasons; legal review remains mandatory.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
