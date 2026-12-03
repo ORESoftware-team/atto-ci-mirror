@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
+pub mod assets;
 pub mod authorization;
+pub mod currencies;
 pub mod financial;
 pub mod ledger;
 pub mod lending;
