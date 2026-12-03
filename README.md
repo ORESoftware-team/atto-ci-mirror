@@ -43,3 +43,19 @@ The initial harness uses commit-pinned source snapshots and verifies their Git b
 Refresh pinned snapshots; add cross-entity, multi-asset, failure and replay scenarios; migrate to explicit versioned dependencies when available.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Cross-system assurance. Consume pinned domain contracts and implementation snapshots; sandbox supplies scenarios and formal verification checks bounded invariants.
+
+### Representative scenario
+
+Submit a synthetic transfer, replay its operation ID, and compare balances, result and audit evidence across components.
+
+### Next acceptance gate
+
+Record source and compiler identities, negative tests and snapshot drift; later compare Atto guest results.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
