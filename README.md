@@ -20,7 +20,7 @@ Rust 2024 for Rust code; no Python source, scripts or tooling. For initialized C
 
 ## Current implementation (December 3, 2026)
 
-The default branch has a repository mission and architectural scope. The root `Cargo.toml` and standard `.github/workflows/ci.yml` were not found on `main` during the coverage audit. The capabilities above are planned, not verified working features. Next milestone: initialize the Rust 2024 crate, add domain-specific tests and wire verified CI.
+Command parsing primitive requiring explicit sandbox flag for simulation; no executable CLI yet. The Rust 2024 crate, committed lockfile and local CI are on `main` via [PR #1](https://github.com/atto-holdings/ah-platform-cli.rs/pull/1). The exact PR head passed the tracked Python-artifact check, Rust formatting, Clippy and locked debug/release tests before merge. This is an initial simulation-only primitive; it does not implement the entire mission or prove production readiness.
 
 ## Readiness
 
