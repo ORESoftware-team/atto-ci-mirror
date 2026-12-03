@@ -127,4 +127,79 @@ fn durable_postings_preserve_order_conservation_and_atomicity() {
         query("SELECT minor FROM ah_ledger.balances WHERE entity=2 AND account=1 AND asset=1"),
         "5"
     );
+    differential_history();
+}
+
+fn differential_history() {
+    use ah_ledger::{EntityLedger, Error, Posting};
+    use std::collections::BTreeSet;
+
+    let mut reference = EntityLedger::<u64, u64, u32, u64>::default();
+    let mut committed = BTreeSet::new();
+    query("INSERT INTO ah_ledger.books VALUES (4),(5)");
+    let mut comparisons = 0;
+    for entity in [4_u64, 5] {
+        for asset in [1_u32, 2] {
+            let id = u64::from(asset) * 10;
+            let cases = [
+                (id, 10_i128, asset, asset),
+                (id, 10, asset, asset),
+                (id, 11, asset, asset),
+                (id + 1, 4, asset, 3),
+                (id + 1, 4, asset, asset),
+                (id + 2, 0, asset, asset),
+                (id + 2, -3, asset, asset),
+            ];
+            for (operation, amount, left, right) in cases {
+                let entries = [
+                    Posting {
+                        account: 1,
+                        asset: left,
+                        minor: amount,
+                    },
+                    Posting {
+                        account: 2,
+                        asset: right,
+                        minor: -amount,
+                    },
+                ];
+                let expected = match reference.post(entity, operation, &entries) {
+                    Ok(()) if committed.insert((entity, operation)) => "new",
+                    Ok(()) => "replay",
+                    Err(Error::Invalid) => "invalid",
+                    Err(Error::Unbalanced) => "unbalanced",
+                    Err(Error::Overflow) => "overflow",
+                    Err(Error::IdConflict) => "conflict",
+                };
+                let actual = query(&format!(
+                    "SELECT ah_ledger.post({entity},{operation},ARRAY[1,2]::bigint[],ARRAY[{left},{right}]::bigint[],ARRAY[{amount},{}]::numeric[])",
+                    -amount
+                ));
+                assert_eq!(actual, expected, "entity={entity}, op={operation}");
+                let actual_state = query(
+                    "SELECT e.entity,a.account,c.asset,COALESCE(b.minor,0) FROM (VALUES (4),(5)) e(entity) CROSS JOIN (VALUES (1),(2)) a(account) CROSS JOIN (VALUES (1),(2),(3)) c(asset) LEFT JOIN ah_ledger.balances b ON (b.entity,b.account,b.asset)=(e.entity,a.account,c.asset) ORDER BY e.entity,a.account,c.asset",
+                );
+                let mut expected_state = Vec::new();
+                for e in [4, 5] {
+                    for a in [1, 2] {
+                        for c in [1, 2, 3] {
+                            expected_state.push(format!(
+                                "{e}|{a}|{c}|{}",
+                                reference.balance(e, a, c)
+                            ));
+                        }
+                    }
+                }
+                assert_eq!(actual_state, expected_state.join("\n"));
+                assert_eq!(
+                    query("SELECT count(*) FROM ah_ledger.journal WHERE entity IN (4,5)"),
+                    committed.len().to_string()
+                );
+                comparisons += 1;
+            }
+        }
+    }
+    assert_eq!(comparisons, 28);
+    assert_eq!(committed.len(), 12);
+    println!("PASS 28 Rust/PostgreSQL decisions, 336 balance comparisons, 28 journal counts");
 }
