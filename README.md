@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns provider adapter contracts for payment execution and status; Pay and settlement consume adapters; reconciliation validates external confirmations against ledger. No adapter may mutate balances directly.
+
+## Implementation baseline and next milestones
+
+Design target: simulated rail adapters and failure injection.
+
+Build mock rails with deterministic timeouts, duplicate callbacks, ambiguous outcomes and reversals; require partner approval for real connections.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
