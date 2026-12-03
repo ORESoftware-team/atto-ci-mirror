@@ -39,3 +39,7 @@ Execute all twelve PAYMENT-LIFECYCLE.md scenarios against pinned Rust and Atto i
 ### Contribution and evidence
 
 Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
+
+## Rust reference implementation evidence
+
+The Rust reference reducer is now merged in [ah-pay.rs PR #2](https://github.com/atto-holdings/ah-pay.rs/pull/2) with [executed CI](https://github.com/atto-holdings/ah-pay.rs/actions/runs/47174035100). It provides a baseline for checked payment transitions and uncertainty/replay scenarios. The crash scenario is only modeled in memory, not backed by durable storage. Implement the Atto reducer against this reference and the lifecycle contract; guest execution and cross-language equivalence remain unverified.
