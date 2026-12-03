@@ -21,7 +21,7 @@ Rust 2024 for Rust code; no Python source, scripts or tooling. For initialized C
 
 ## Current implementation (December 3, 2026)
 
-A Rust 2024 conformance crate with a checked-money, lending, ledger and authorization integration scenario. It uses copied source modules; independently versioned dependencies and exact-source CI verification remain necessary.
+A Rust 2024 conformance crate with a checked-money, lending, ledger and authorization integration scenario. It uses commit-pinned source snapshots with a [blob identity manifest](SNAPSHOTS.sha) verified by CI. Independently versioned dependencies and automatic upstream-drift detection remain future work.
 
 Root Cargo manifest and local CI configuration are present on `main`. CI includes tracked Python-artifact rejection; execution and complete coverage are not established by this audit.
 
