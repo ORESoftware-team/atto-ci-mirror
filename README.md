@@ -38,3 +38,19 @@ Design target: no live partner integration or account opening.
 Define mock partner interface, idempotency, timeouts, credential isolation, and failure tests; require licensed partner approval before live connections.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Licensed-provider adapter boundary. Bank and settlement consume normalized partner responses; reconciliation verifies externally observed facts.
+
+### Representative scenario
+
+A partner times out after accepting a request; preserve uncertainty and reconcile before retrying.
+
+### Next acceptance gate
+
+Mock adapters, stable operation keys, timeout/failure tests; no live credentials.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
