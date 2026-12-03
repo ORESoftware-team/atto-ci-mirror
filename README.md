@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns debit/credit card lifecycle and tokenized issuer interface; Pay handles payment intents, authorization applies spend policy, settlement and reconciliation handle issuer events; Bank partners supply regulated issuer relationships.
+
+## Implementation baseline and next milestones
+
+Design target: card simulation only; no PANs, CVVs, live issuer credentials or actual cards.
+
+Model virtual card states, synthetic authorization/capture/reversal, explicit debit versus credit exposure, tokenized references and PCI scope review.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
