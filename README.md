@@ -21,7 +21,7 @@ Rust 2024; no Python source, scripts or tooling. For initialized Cargo projects:
 
 ## Current implementation (December 3, 2026)
 
-The root `Cargo.toml` and standard `.github/workflows/ci.yml` were not found on `main` during the coverage audit. The capabilities above are planned, not verified working features. Next milestone: initialize the Rust 2024 crate and add domain-specific tests and verified CI.
+Deterministic synthetic signal routing to human review, including missing data and threshold boundaries. The Rust 2024 crate, committed lockfile and local CI are on `main` via [PR #1](https://github.com/atto-holdings/ah-fraud-detection.rs/pull/1). The exact PR head passed the tracked Python-artifact check, Rust formatting, Clippy and locked debug/release tests before merge. This is an initial simulation-only primitive; it does not implement the entire mission or prove production readiness.
 
 ## Readiness
 
