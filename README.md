@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns data minimization, retention and disclosure policy; identity limits collection, compliance supplies legal requirements, audit records authorized disclosures, infrastructure applies access controls.
+
+## Implementation baseline and next milestones
+
+Design target: privacy controls and due process, not immunity from lawful orders.
+
+Map synthetic data classes and retention rules, implement deletion/redaction contracts and test unauthorized disclosure; document lawful request review.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
