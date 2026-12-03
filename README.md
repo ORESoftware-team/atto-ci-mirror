@@ -59,3 +59,7 @@ Record source and compiler identities, negative tests and snapshot drift; later 
 ### Contribution and evidence
 
 Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
+
+## Payment/evidence wire conformance
+
+[Merged PR #8](https://github.com/atto-holdings/ah-platform-conformance.rs/pull/8) uses exact Git-blob-verified source snapshots to compare an actual validated payment plan with the signed Ed25519 fixture's canonical plan bytes. See [design and pinned commits](docs/payment-evidence-wire.md) and [successful CI](https://github.com/atto-holdings/ah-platform-conformance.rs/actions/runs/47183537588). Signature verification is tested separately in the upstream crypto crate. This is one positive interoperability vector, not an integrated payment/receipt/database service or Atto guest qualification.
