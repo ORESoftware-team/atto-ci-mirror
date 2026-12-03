@@ -22,3 +22,19 @@ Test over-release, duplicate release, conflicting requests and atomic ledger int
 ## Current status
 
 Simulation escrow lifecycle; no funds held or released. Rust 2024, locked dependencies and local pinned CI are merged in [PR #1](https://github.com/atto-holdings/ah-escrow.rs/pull/1). Its exact head passed the Python artifact check, formatting, Clippy and locked debug/release tests before merge. This is an initial simulation primitive, not the complete mission. No real funds, customer data or production credentials. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
+
+## Engineering context and integration contract
+
+**Layer:** Authoritative escrow constraints. Financial core and ledger own checked monetary effects; Atto escrow coordinates release and refund workflows.
+
+### Representative scenario
+
+Two competing releases of 60 units against a 100-unit reservation cannot both succeed.
+
+### Next acceptance gate
+
+Model checked funded/released/refunded amounts, idempotent posting and durable reservation concurrency.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
