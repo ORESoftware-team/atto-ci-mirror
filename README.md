@@ -38,3 +38,19 @@ Design target: card simulation only; no PANs, CVVs, live issuer credentials or a
 Model virtual card states, synthetic authorization/capture/reversal, explicit debit versus credit exposure, tokenized references and PCI scope review.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Card product rules. Authorization and ledger own spending decisions and holds; Atto cards owns lifecycle; partner adapters handle issuer boundary.
+
+### Representative scenario
+
+A synthetic authorization for 100 units permits capture of 60 and release of 40, never capture of 101.
+
+### Next acceptance gate
+
+Model holds, captures, reversals and expiration with checked amounts and durable operation identities.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
