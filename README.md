@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns read-only observation and normalization of blockchain events; network adapters provide evidence; settlement and reconciliation compare confirmations with internal ledger; wallet consumes status.
+
+## Implementation baseline and next milestones
+
+Design target: read-only monitoring, not transaction execution or independent ledger authority.
+
+Model confirmation levels, reorgs, duplicate events, stale observations and provider disagreement; add deterministic testnet fixtures.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
