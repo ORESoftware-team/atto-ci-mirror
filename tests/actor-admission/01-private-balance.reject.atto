@@ -1,0 +1,6 @@
+// expect-error: E_PRIVATE
+define actor Payment as
+    let int captured = 0;
+    receive(ActorMail<int> mail): void { return; }
+end
+pub fnc main(): int { val p = spawn Payment(); return p.captured; }

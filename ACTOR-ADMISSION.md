@@ -1,0 +1,3 @@
+# Payment actor admission (candidate)
+
+Six payment-context negative source fixtures adapt pinned upstream compiler contracts E_PRIVATE, E_IMMUTABLE, E_ISOLATION, E_ACTOR and E_UNSUPPORTED_TYPE. Require exact first diagnostic, normal compiler rejection, and no output artifact. A positive control compiles a valid actor and checks its Wasm actor exports/imports. These tests establish compiler admission only, not guest execution or security certification. The parent mailbox suite independently exercises actual execution. This does not establish authentication, durable isolation, typed ADT support, or production security. All input synthetic. No changes to compiler or financial reference. New counts require executed CI.

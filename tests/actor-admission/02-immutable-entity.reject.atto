@@ -1,0 +1,6 @@
+// expect-error: E_IMMUTABLE
+define actor Payment as
+    val int entity = 1;
+    receive(ActorMail<int> mail): void { self.entity = mail.value; return; }
+end
+pub fnc main(): int { val p = spawn Payment(); p.send(2); return 0; }
