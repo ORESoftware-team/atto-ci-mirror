@@ -1,0 +1,85 @@
+name: Heap32 native width qualification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  rust-heap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch exact public candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/heap-rs"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.rs.git 0947190bf9d999a45bdcd8c4cadb455225247ec5
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 0947190bf9d999a45bdcd8c4cadb455225247ec5
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          test "$(git hash-object "$src/src/actor_slab_heap.rs")" = 9c8b78ad0f154e4a95f5d8cd8e1ff4c7be3acdb1
+          sha256sum "$src"/tests/fixtures/actor_slab_heap_golden_v*.txt
+      - name: Install explicit Rust and 32-bit link support
+        run: |
+          sudo apt-get update && sudo apt-get install -y gcc-multilib
+          rustup toolchain install 1.90.0 --profile minimal
+          rustup target add --toolchain 1.90.0 i686-unknown-linux-gnu
+      - name: Execute unchanged allocator module tests on both native widths
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/heap-rs/src/actor_slab_heap.rs"
+          for target in x86_64-unknown-linux-gnu i686-unknown-linux-gnu; do
+            for overflow in yes no; do
+              out="$RUNNER_TEMP/heap-$target-$overflow"
+              rustc +1.90.0 --edition=2021 --target "$target" --test -C opt-level=2 -C overflow-checks="$overflow" "$src" -o "$out"
+              file "$out"
+              "$out" --nocapture
+            done
+          done
+      - name: Execute full Rust compiler library regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/heap-rs"
+          cargo +1.90.0 test --manifest-path "$src/Cargo.toml" --locked --offline --lib
+          cargo +1.90.0 test --manifest-path "$src/Cargo.toml" --locked --offline --release --lib
+  llvm-heap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch exact public independent C++ candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/heap-llvm"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.llvm.git 227437f49ec310df9821203e2651a642924e71cf
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 227437f49ec310df9821203e2651a642924e71cf
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          test "$(git hash-object "$src/src/main/cpp/oreslang/runtime/ActorSlabHeap.hpp")" = dc408d323408e0d4c02833277db30a40b257ad49
+          test "$(git hash-object "$src/tests/actor_slab_heap_test.cpp")" = 613b622e85ec2fc36eb8f8721b419967a260be80
+      - name: Install multilib support
+        run: sudo apt-get update && sudo apt-get install -y g++-multilib
+      - name: Execute C++ native slab tests on both host widths and sanitizer build
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/heap-llvm"
+          for width in 64 32; do
+            for opt in 0 2; do
+              out="$RUNNER_TEMP/slab-$width-$opt"
+              g++ -std=c++20 -m"$width" -O"$opt" -I"$src/src/main/cpp" "$src/tests/actor_slab_heap_test.cpp" -o "$out"
+              file "$out"
+              "$out"
+            done
+          done
+          clang++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -I"$src/src/main/cpp" "$src/tests/actor_slab_heap_test.cpp" -o "$RUNNER_TEMP/slab-sanitized"
+          "$RUNNER_TEMP/slab-sanitized"
