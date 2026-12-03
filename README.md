@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns shared security architecture and operational controls; identity, crypto, authorization, privacy and fraud detection implement distinct controls; infrastructure applies them and verification tests critical invariants.
+
+## Implementation baseline and next milestones
+
+Design target: security orchestration and shared controls, not a claim of audited or backdoor-free software.
+
+Create threat models, security control inventory, secure configuration checks, incident and recovery exercises; require independent reviews for sensitive releases.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
