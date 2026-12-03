@@ -38,3 +38,19 @@ Design target: merchant software, no live acquiring or onboarding.
 Create synthetic merchant onboarding and payment intents, refunds and dispute state machines; test idempotency and authorization.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Merchant domain. Pay consumes merchant identities and payment terms; identity and compliance supply review evidence.
+
+### Representative scenario
+
+A merchant becomes suspended while a payment is settling; new intents are denied without erasing existing obligations.
+
+### Next acceptance gate
+
+Define merchant lifecycle, scoped permissions and controlled settlement cases.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
