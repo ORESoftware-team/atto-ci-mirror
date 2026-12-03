@@ -1,2 +1,23 @@
 # ah-platform-sdk.rs
-Atto Holdings | ah-platform-sdk.rs
+
+Typed platform client SDK for Atto Holdings.
+
+## Mission and scope
+
+Version clients and errors; make request identity and retries explicit. These are target capabilities, not a claim of current implementation.
+
+## Repository relationships
+
+- [ah-contracts.rs](https://github.com/atto-holdings/ah-contracts.rs)
+- [ah-bank-api.rs](https://github.com/atto-holdings/ah-bank-api.rs)
+- [ah-identity.rs](https://github.com/atto-holdings/ah-identity.rs)
+
+Organization policy: [.github](https://github.com/atto-holdings/.github). Architecture: [atto-holdings-docs](https://github.com/atto-holdings/atto-holdings-docs). These links describe intended boundaries, not necessarily existing Cargo dependencies.
+
+## Engineering and verification
+
+Rust 2024 for Rust code; no Python source, scripts or tooling. For initialized Cargo projects: `cargo fmt --all -- --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test --all-targets --all-features`. Add repository-specific invariant and integration tests; apply organization checks to non-Cargo repositories.
+
+## Readiness
+
+Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
