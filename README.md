@@ -38,3 +38,15 @@ Define reproducible fault points, event ordering, seed provenance and tests for 
 ### Contribution and evidence
 
 Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
+
+## Payment interruption conformance harness
+
+The test in `tests/payment_recovery.rs` composes exact source snapshots of the Rust payment reducer and inbox/outbox reference journal with the existing deterministic fault schedule. It exercises three logical interruption boundaries and an uninterrupted control: after dispatch admission, after the synthetic provider effect, and after payment resolution before outbox confirmation. The provider is a test oracle, not an external adapter. The test rejects redispatch and verifies the captured total against the simulated effect count. Source blobs are pinned in [SNAPSHOTS.sha](SNAPSHOTS.sha) and checked in CI.
+
+This is sequential in-memory composition, not atomic cross-component persistence, authenticated evidence, process death, or an external exactly-once guarantee. In particular, pre-dispatch recovery and the atomic coupling of payment state with outbox commit remain open. A real database-backed harness must exercise those boundaries separately.
+
+### Snapshot provenance
+
+- [atto-holdings/ah-pay.rs/src/payment.rs at b7d2bf841342](https://github.com/atto-holdings/ah-pay.rs/blob/b7d2bf8413422698dc80d97cac762ff9085cad3d/src/payment.rs) — blob `643fa7f985e1ad0376fedab5969c51188beb69bf`.
+- [atto-holdings/ah-inbox-outbox.rs/src/lib.rs at 768933067e01](https://github.com/atto-holdings/ah-inbox-outbox.rs/blob/768933067e01f6a6d98823ec4eddea2e44d6adb3/src/lib.rs) — blob `5f21134cdefb4a00160b6e4a0825cad5fc35121d`.
+- [atto-holdings/ah-inbox-outbox.rs/src/journal.rs at 768933067e01](https://github.com/atto-holdings/ah-inbox-outbox.rs/blob/768933067e01f6a6d98823ec4eddea2e44d6adb3/src/journal.rs) — blob `a84acd45d2baa36ff3c61a78c163d144da1ba889`.
