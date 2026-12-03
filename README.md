@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns evidence-based borrower assessment and explainable eligibility recommendations; lending applies product limits, credit risk assesses portfolio exposure, identity supplies verified applicant context, Financial owns orchestration.
+
+## Implementation baseline and next milestones
+
+Design target: explainable simulated assessments, not binding credit decisions.
+
+Define synthetic borrower facts, transparent decision reasons, missing-data handling, policy versions and fairness review; test rejection and boundary cases.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
