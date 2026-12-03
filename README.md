@@ -38,3 +38,19 @@ Design target: audit evidence, not a substitute for the accounting journal.
 Define append-only event schema, integrity chains, access and retention policy; test tampering, truncation and redaction.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Evidence and accountability. Identity provides actor identity; ledger and authorization supply fact references; compliance and reconciliation consume evidence.
+
+### Representative scenario
+
+A correction references the original event rather than replacing historical evidence.
+
+### Next acceptance gate
+
+Test integrity, truncation detection, disclosure minimization and retention.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
