@@ -75,3 +75,10 @@ Keep the existing current-status section accurate. Review the [engineering chart
 ## Entity-scoped recorded financial plans
 
 [ah-storage.rs PR #7](https://github.com/atto-holdings/ah-storage.rs/pull/7) replaces the old resolver grant with entity-scoped admission, dispatch, evidence and confirmation capabilities. A confirmer receives operation IDs rather than arbitrary postings, and the admitted plan is used for atomic journal resolution. [Executed CI](https://github.com/atto-holdings/ah-storage.rs/actions/runs/47181470960) verifies separate logins, replay and scope denial. Domain derivation of plans and external receipt verification remain required; no production authorization is claimed.
+
+## Cross-organization finance collaboration
+
+- **Design peer:** [atto-xo-accounting-ledger.rs](https://github.com/atto-xo/atto-xo-accounting-ledger.rs). Compare conservation per asset, atomicity, replay and conflicting idempotency keys; authoritative balances remain Holdings-owned.
+- **Local integration:** Use the related repositories and ownership boundaries above as planned contracts, not as proof of existing imports.
+- **[Questor Ledger](https://github.com/questor-ledger):** candidate for a design comparison; inventory and interfaces remain unverified.
+- **Evidence:** Exchange reviewed synthetic fixtures and versioned contracts only, with source revisions, negative cases and executed results. Do not exchange customer records, secrets, licensed feeds or balance access. Collaboration is proposed, not implemented or production-qualified.
