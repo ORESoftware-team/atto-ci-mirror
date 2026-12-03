@@ -1,0 +1,7 @@
+# Payment lifecycle reference v0
+
+Test-only, in-memory synthetic transition model of the existing payment-engine contract. The source contract defines P01–P12. This adds bounded witnesses for P01–P10 and P12; P11 (real durable crash recovery) remains NOT_EXECUTED and unimplemented. Model receipt content matching is not authenticated receipt provenance. No external effects are emitted, and no real payment, account or customer is involved.
+
+Amounts are checked signed i64 minor units for the portable guest slice only. The authoritative Rust ledger remains i128. A Start records a simulated intent; even authorization, release and settlement require a matching receipt before amounts change. Unknown outcomes preserve the pending intent. One outstanding effect, exact content replay, conflicts, scope/epoch/revision checks, failure atomicity, and duplicate receipt no-op are checked. The model stages in-memory copies, not durable transactions, and stores successful command outcomes only. An identical replay returns the original outcome, not a new effect. A rejected command never reserves its operation ID.
+
+Run cargo test --locked --test synthetic_payment_lifecycle. Current fixture cases are intended until CI executes. Next: a versioned portable fixture encoding and Atto guest reducer, independent receipt authentication and persistence, real fencing and crash/replay. No production claims or cross-org private source transfer.
