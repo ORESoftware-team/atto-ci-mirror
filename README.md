@@ -38,3 +38,19 @@ Design target: security orchestration and shared controls, not a claim of audite
 Create threat models, security control inventory, secure configuration checks, incident and recovery exercises; require independent reviews for sensitive releases.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Security architecture. Identity, authorization, crypto and privacy implement controls; infrastructure applies configuration; audit preserves evidence.
+
+### Representative scenario
+
+A service requests a capability it does not possess: deny and record a redacted reason.
+
+### Next acceptance gate
+
+Maintain threat models, isolation tests, incident exercises and independently reviewed control evidence.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
