@@ -37,3 +37,19 @@ Design target: Bitcoin Signet integration; no claim of working mainnet operation
 Implement Signet-only read and unsigned transaction fixtures with vetted Rust libraries; verify addresses, fee units, UTXO selection and reorg handling; no key custody.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Bitcoin adapter. Blockchain contracts normalize results; wallet prepares user review; onchain monitor observes evidence.
+
+### Representative scenario
+
+A Signet UTXO disappears after a reorg; report updated state without executing a transfer.
+
+### Next acceptance gate
+
+Qualify vetted Rust libraries, testnet fixtures, UTXO/fee validation and reorg tests.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
