@@ -19,3 +19,19 @@ Reject tracked Python artifacts and source-language violations, distinguish desi
 ## Current status
 
 Case-insensitive tracked Python-artifact filename classifier; not source/runtime analysis. Rust 2024, locked dependencies and local pinned CI are merged in [PR #1](https://github.com/atto-holdings/ah-policy-checker.rs/pull/1). Its exact head passed the Python artifact check, formatting, Clippy and locked debug/release tests before merge. This is an initial simulation primitive, not the complete mission. No real funds, customer data or production credentials. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
+
+## Engineering context and integration contract
+
+**Layer:** Engineering policy enforcement. The organization charter defines the rules; shared CI consumes deterministic Rust policy checks; repository owners provide release evidence.
+
+### Representative scenario
+
+Reject a tracked Python artifact, a forbidden source-language placement or a claimed successful check with missing evidence.
+
+### Next acceptance gate
+
+Add positive and negative fixtures, explicit diagnostic codes and qualification in a real shared-workflow caller. Document detection limits.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
