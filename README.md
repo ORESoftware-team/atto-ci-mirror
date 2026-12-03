@@ -38,3 +38,19 @@ Product target: USD 20,000–50,000 loans and at most 1% aggregate equity partic
 Build a synthetic application-to-repayment workflow, explicit approvals and atomic affiliate equity reservations; keep debt-only option.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Business financing product. Lending and underwriting own rules; cap table and equity enforce reservations; Atto origination and servicing own lifecycle.
+
+### Representative scenario
+
+A synthetic $35k application requests 50 bps equity while an affiliate holds 60 bps: reject the commitment.
+
+### Next acceptance gate
+
+Integrate debt-only workflow, atomic equity reservation and explicit human approval.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
