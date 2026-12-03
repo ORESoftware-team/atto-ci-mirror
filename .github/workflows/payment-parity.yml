@@ -50,3 +50,9 @@ jobs:
           rustc +1.85.1 --edition=2024 -D warnings ci/effect_oracle.rs -o "$RUNNER_TEMP/effect-oracle"
       - name: Execute 480 compiled effect admission decisions against Rust
         run: node ci/effect_parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/effect-oracle"
+      - name: Build actual Rust payment actor trace oracle
+        run: |
+          sha256sum src/payment_actor.atto ci/actor_oracle.rs ci/actor_parity.mjs
+          rustc +1.85.1 --edition=2024 -D warnings ci/actor_oracle.rs -o "$RUNNER_TEMP/actor-oracle"
+      - name: Execute two payment actors with FIFO mail and isolated state
+        run: node ci/actor_parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/actor-oracle"
