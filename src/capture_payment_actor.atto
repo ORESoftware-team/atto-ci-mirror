@@ -46,21 +46,21 @@ define actor CapturePayment as
             prior = self.y;
         fi
         val decision = self.effect_decision(op, mode, amount, selected, prior, other, self.captured);
-        val na = self.next_slot(op, !second, self.a, decision);
-        val nb = self.next_slot(op, second, self.b, decision);
-        val nx = self.next_intent_amount(!second, self.x, amount, decision);
-        val ny = self.next_intent_amount(second, self.y, amount, decision);
-        val nc = self.next_capture(op, selected, amount, self.captured, decision);
-        val nr = self.next_revision(self.a, self.b, na, nb, self.revision);
-        val ne = self.next_epoch(op, self.epoch);
-        self.a = na;
-        self.b = nb;
-        self.x = nx;
-        self.y = ny;
-        self.captured = nc;
-        self.revision = nr;
-        self.epoch = ne;
-        self.witness = (((self.witness * 16 + decision) * 16 + nc) * 16 + nr) * 16 + ne;
+        val next_slot_a = self.next_slot(op, !second, self.a, decision);
+        val next_slot_b = self.next_slot(op, second, self.b, decision);
+        val next_amount_a = self.next_intent_amount(!second, self.x, amount, decision);
+        val next_amount_b = self.next_intent_amount(second, self.y, amount, decision);
+        val next_captured = self.next_capture(op, selected, amount, self.captured, decision);
+        val next_revision_value = self.next_revision(self.a, self.b, next_slot_a, next_slot_b, self.revision);
+        val next_epoch_value = self.next_epoch(op, self.epoch);
+        self.a = next_slot_a;
+        self.b = next_slot_b;
+        self.x = next_amount_a;
+        self.y = next_amount_b;
+        self.captured = next_captured;
+        self.revision = next_revision_value;
+        self.epoch = next_epoch_value;
+        self.witness = (((self.witness * 16 + decision) * 16 + next_captured) * 16 + next_revision_value) * 16 + next_epoch_value;
         stdio.println(self.witness);
         return;
     }
