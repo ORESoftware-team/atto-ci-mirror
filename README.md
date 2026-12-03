@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Orchestrates portfolio visibility and diversification; portfolio computes positions, investments supplies external instrument records, assets defines identifiers, wealth-risk measures exposure; ledger owns financial obligations.
+
+## Implementation baseline and next milestones
+
+Design target: wealth software, not regulated advice, custody or investment execution.
+
+Build synthetic multi-currency portfolio dashboards, transparent valuation timestamps and concentration reports; add suitability and legal gates before any advisory service.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
