@@ -59,3 +59,7 @@ Implement durable atomic journal, entity/asset typing, concurrent admission and 
 ### Contribution and evidence
 
 Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
+
+## PostgreSQL ledger reference milestone
+
+[Merged PR #3](https://github.com/atto-holdings/ah-ledger.rs/pull/3) adds a separate PostgreSQL 16 simulation journal and balance model. [Design and constraints](POSTGRES-LEDGER.md); [executed CI](https://github.com/atto-holdings/ah-ledger.rs/actions/runs/47178500423). Ordered replay, checked i128 intermediate totals, per-asset conservation, late overflow rollback, competing operation IDs, integer validation and book isolation passed. Existing in-memory API remains unchanged. Native Rust driver, authenticated access, ledger/workflow atomic integration, account registry, and ledger-specific server-crash tests remain open.
