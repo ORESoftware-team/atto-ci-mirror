@@ -1,2 +1,24 @@
 # ah-underwriting.rs
-Atto Holdings | ah-underwriting.rs
+
+Underwriting decision workflow for Atto Holdings.
+
+## Mission and scope
+
+Validate evidence and version decision rules; retain explanations and route exceptions for review. These are target capabilities, not a claim of current implementation.
+
+## Repository relationships
+
+- [ah-lending.rs](https://github.com/atto-holdings/ah-lending.rs)
+- [ah-credit-risk.rs](https://github.com/atto-holdings/ah-credit-risk.rs)
+- [ah-compliance.rs](https://github.com/atto-holdings/ah-compliance.rs)
+- [ah-audit.rs](https://github.com/atto-holdings/ah-audit.rs)
+
+Organization policy: [.github](https://github.com/atto-holdings/.github). Architecture: [atto-holdings-docs](https://github.com/atto-holdings/atto-holdings-docs). These links describe intended boundaries, not necessarily existing Cargo dependencies.
+
+## Engineering and verification
+
+Rust 2024; no Python source, scripts or tooling. For initialized Cargo projects: `cargo fmt --all -- --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test --all-targets --all-features`. Add boundary, invariant, failure and cross-repository contract tests.
+
+## Readiness
+
+Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
