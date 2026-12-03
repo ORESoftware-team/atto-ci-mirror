@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Orchestrates digital account workflows on accounts, ledger, transactions, treasury and partner adapters; API/web expose approved capabilities; Pay handles payment-specific orchestration.
+
+## Implementation baseline and next milestones
+
+Design target: digital banking software; no license, deposits or live service implied.
+
+Implement simulation-only account opening and transfers, entity-qualified policies, reconciliation and explicit disabled live capabilities.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
