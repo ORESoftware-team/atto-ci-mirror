@@ -38,3 +38,19 @@ Design target: simulated FX, no market feeds, execution or dealing.
 Model rational rates, quote expiry, explicit rounding and fee attribution; test overflow, stale rates and conservation per asset.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Currency conversion. Currencies and assets define identity and scale; core supplies checked arithmetic; Pay and Wealth consume quoted conversions.
+
+### Representative scenario
+
+A quote expires before execution: reject it rather than silently choosing a new rate.
+
+### Next acceptance gate
+
+Define rate provenance, validity, fee accounting and explicit rounding; test overflow and cross-currency conservation.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
