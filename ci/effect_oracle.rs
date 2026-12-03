@@ -1,77 +1,81 @@
-// Actual pinned Rust payment model. Each vector starts with fresh state.
+// Exact existing Rust snapshot is the independent reference for the guest.
 #[allow(dead_code)]
 #[path = "payment_snapshot.rs"]
 mod payment;
 use payment::{Command, Decision, Error, Key, Outcome, Payment};
 
-fn encode(result: Result<Outcome, Error>) -> i64 {
+fn outcome(result: Result<Outcome, Error>) -> i128 {
     match result {
         Ok(Outcome::Admitted) => 1,
         Ok(Outcome::Pending) => 2,
         Ok(Outcome::Uncertain) => 3,
         Ok(Outcome::Confirmed) => 4,
         Ok(Outcome::Failed) => 5,
-        Err(Error::ForeignScope) => -1,
-        Err(Error::StaleWriter) => -2,
-        Err(Error::InvalidIdentity) => -3,
-        Err(Error::Conflict) => -4,
-        Err(Error::Busy) => -5,
-        Err(Error::StaleRevision) => -6,
-        Err(Error::UnknownEffect) => -7,
-        other => panic!("unexpected outcome: {other:?}"),
+        Err(Error::ForeignScope) => 6,
+        Err(Error::StaleWriter) => 7,
+        Err(Error::StaleRevision) => 8,
+        Err(Error::Conflict) => 9,
+        Err(Error::Busy) => 10,
+        Err(Error::InvalidAmount) => 11,
+        Err(Error::UnknownEffect) => 12,
+        other => panic!("out of bounded profile: {other:?}"),
     }
 }
 
 fn main() {
+    // op, context, slot, amount. Reactivation does not consume a command context.
+    let actions: [(i128, i128, i128, i128); 14] = [
+        (1, 0, 0, 3), (1, 0, 0, 4), (1, 0, 1, 3),
+        (2, 0, 0, 0), (3, 0, 0, 3), (4, 0, 0, 3),
+        (3, 0, 0, 4), (2, 0, 1, 0), (3, 0, 1, 3),
+        (1, 1, 0, 3), (1, 2, 0, 3), (1, 3, 0, 3),
+        (5, 0, 0, 0), (1, 0, 0, 11),
+    ];
     let mut count = 0;
-    for phase in 0..=4 {
-        for action in 1..=4 {
-            for identity in 0..=2 {
-                for content in 0..=1 {
-                    for context in 0..=3 {
-                        let mut p = Payment::new(Key { entity: 1, payment: 2, asset: 3 }).unwrap();
-                        let auth = Command::Authorize(10);
-                        assert_eq!(p.begin(p.context(), 1, auth), Ok(Outcome::Admitted));
-                        assert_eq!(p.resolve(p.context(), 1, auth, Decision::Confirmed), Ok(Outcome::Confirmed));
-                        let tracked = Command::Capture(2);
-                        if phase != 0 {
-                            assert_eq!(p.begin(p.context(), 2, tracked), Ok(Outcome::Admitted));
-                        }
-                        if phase == 2 {
-                            p.reactivate().unwrap();
-                        } else if phase >= 3 {
-                            let decision = if phase == 3 { Decision::Confirmed } else { Decision::DefinitivelyFailed };
-                            assert!(p.resolve(p.context(), 2, tracked, decision).is_ok());
-                        }
-                        // Move to a nonzero current epoch so a stale epoch can be constructed.
-                        // Reactivating an ordinary pending effect would change its phase;
-                        // use the next epoch as the mismatched writer in all cases.
-                        let mut ctx = p.context();
-                        match context {
-                            1 => ctx.key.entity = 99,
-                            2 => ctx.epoch += 1,
-                            3 => ctx.revision -= 1,
-                            _ => (),
-                        }
-                        let id = match identity { 0 => 0, 1 => 2, _ => 3 };
-                        let command = Command::Capture(if content == 1 { 2 } else { 3 });
-                        let before = (p.context(), p.amounts());
-                        let outcome = match action {
-                            1 => p.begin(ctx, id, command),
-                            2 => p.mark_uncertain(ctx, id),
-                            3 => p.resolve(ctx, id, command, Decision::Confirmed),
-                            4 => p.resolve(ctx, id, command, Decision::DefinitivelyFailed),
-                            _ => unreachable!(),
-                        };
-                        if outcome.is_err() {
-                            assert_eq!((p.context(), p.amounts()), before);
-                        }
-                        println!("{phase} {action} {identity} {content} {context} {}", encode(outcome));
-                        count += 1;
+    for first in actions {
+        for second in actions {
+            for third in actions {
+                let history = [first, second, third];
+                let mut p = Payment::new(Key {entity: 1, payment: 2, asset: 3}).unwrap();
+                assert_eq!(p.begin(p.context(), 1, Command::Authorize(10)), Ok(Outcome::Admitted));
+                assert_eq!(p.resolve(p.context(), 1, Command::Authorize(10), Decision::Confirmed), Ok(Outcome::Confirmed));
+                let mut witness = 0_i128;
+                for (op, mode, slot, amount) in history {
+                    let mut ctx = p.context();
+                    let id = slot as u128 + 2;
+                    match mode {
+                        1 => ctx.key.entity = 2,
+                        2 => ctx.epoch -= 1,
+                        3 => ctx.revision -= 1,
+                        _ => {}
+                    }
+                    let before = p.amounts();
+                    let old = p.context();
+                    let code = match op {
+                        1 => outcome(p.begin(ctx, id, Command::Capture(amount))),
+                        2 => outcome(p.mark_uncertain(ctx, id)),
+                        3 => outcome(p.resolve(ctx, id, Command::Capture(amount), Decision::Confirmed)),
+                        4 => outcome(p.resolve(ctx, id, Command::Capture(amount), Decision::DefinitivelyFailed)),
+                        5 => { p.reactivate().unwrap(); 13 }
+                        _ => unreachable!(),
+                    };
+                    if (6..=12).contains(&code) {
+                        assert_eq!(before, p.amounts());
+                        assert_eq!(old, p.context());
+                    }
+                    let after = p.amounts();
+                    assert_eq!((after.authorized, after.released, after.settled, after.refunded), (10, 0, 0, 0));
+                    for digit in [code, after.captured, i128::from(p.context().revision), i128::from(p.context().epoch)] {
+                        assert!((0..16).contains(&digit));
+                        witness = witness * 16 + digit;
                     }
                 }
+                print!("{witness}");
+                for (op, mode, slot, amount) in history { print!(" {op} {mode} {slot} {amount}"); }
+                println!();
+                count += 1;
             }
         }
     }
-    assert_eq!(count, 480);
+    assert_eq!(count, 2744);
 }

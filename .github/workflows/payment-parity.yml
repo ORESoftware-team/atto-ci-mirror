@@ -22,7 +22,7 @@ jobs:
           done < <(git ls-files -z)
           git rev-parse HEAD
           git rev-parse 'HEAD^{tree}'
-          sha256sum src/amount_reducer.atto ci/payment_snapshot.rs ci/oracle.rs ci/parity.mjs src/history_reducer.atto ci/history_oracle.rs ci/history-parity.mjs
+          sha256sum src/amount_reducer.atto ci/payment_snapshot.rs ci/oracle.rs ci/parity.mjs src/history_reducer.atto ci/history_oracle.rs ci/history-parity.mjs src/effect_reducer.atto ci/effect_oracle.rs ci/effect-parity.mjs
           test "$(git hash-object ci/payment_snapshot.rs)" = '643fa7f985e1ad0376fedab5969c51188beb69bf'
       - name: Build pinned public compiler
         shell: bash
@@ -48,9 +48,13 @@ jobs:
         run: rustc +1.85.1 --edition=2024 -D warnings ci/history_oracle.rs -o "$RUNNER_TEMP/history-oracle"
       - name: Execute 384 compiled sequential payment histories
         run: node ci/history-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/history-oracle"
-      - name: Build actual Rust effect admission oracle
+      - name: Build bounded capture-effect Rust oracle
+        run: rustc +1.85.1 --edition=2024 -D warnings ci/effect_oracle.rs -o "$RUNNER_TEMP/effect-oracle"
+      - name: Execute 2744 compiled capture-effect histories
+        run: node ci/effect-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/effect-oracle"
+      - name: Build independent typed effect admission oracle
         run: |
-          sha256sum src/effect_admission.atto ci/effect_oracle.rs ci/effect_parity.mjs
-          rustc +1.85.1 --edition=2024 -D warnings ci/effect_oracle.rs -o "$RUNNER_TEMP/effect-oracle"
+          sha256sum src/effect_admission.atto ci/effect_admission_oracle.rs ci/effect_parity.mjs
+          rustc +1.85.1 --edition=2024 -D warnings ci/effect_admission_oracle.rs -o "$RUNNER_TEMP/effect-admission-oracle"
       - name: Execute 480 compiled effect admission decisions against Rust
-        run: node ci/effect_parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/effect-oracle"
+        run: node ci/effect_parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/effect-admission-oracle"
