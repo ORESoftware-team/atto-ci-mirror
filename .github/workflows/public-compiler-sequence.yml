@@ -1,0 +1,49 @@
+name: Pinned public compiler sequence parity
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  sequence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch exact public compiler and shared fixture revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          fetch_exact() {
+            local name="$1" sha="$2" tree="$3" dst="$RUNNER_TEMP/$1"
+            git init "$dst"
+            git -C "$dst" fetch --depth=1 "https://github.com/atto-lang/$name.git" "$sha"
+            git -C "$dst" checkout --detach FETCH_HEAD
+            test "$(git -C "$dst" rev-parse HEAD)" = "$sha"
+            test "$(git -C "$dst" rev-parse 'HEAD^{tree}')" = "$tree"
+            test -z "$(git -C "$dst" status --porcelain)"
+            printf '%s %s %s\n' "$name" "$sha" "$tree"
+          }
+          fetch_exact atto-platform-conformance 0dcef1def652f976e6b6f910987c828fd1912c73 76fe55a8306b46aac5ab0cbf71301dacee560cec
+          fetch_exact atto-source.js c71e248631aacd7d627b0ca27a13eccd33dc56a9 0e0b4c1315057b31c9aa6ccd462333b43995e848
+          fetch_exact atto-source.rs 4f1bf316a49232b842a9daab33c2bd6d47aba107 870502ab1f0b9bfe7c2f8519e2324c1d3789cc47
+          test "$(git hash-object "$RUNNER_TEMP/atto-platform-conformance/fixtures/sequence-index-guest-v1/manifest.json")" = 0fa88805ab0d5a84046a2fee1d5dec70e7cb526e
+      - name: JS emitted ESM guest and permission negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          node "$RUNNER_TEMP/atto-source.js/tests/bounded-sequence-guest.mjs" "$RUNNER_TEMP/atto-platform-conformance/fixtures/sequence-index-guest-v1"
+      - name: Rust compiler generated Wasm guest and external index controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.85.1 --profile minimal
+          src="$RUNNER_TEMP/atto-source.rs"
+          fixtures="$RUNNER_TEMP/atto-platform-conformance/fixtures/sequence-index-guest-v1"
+          cargo +1.85.1 test --manifest-path "$src/Cargo.toml" --locked --offline --lib
+          cargo +1.85.1 build --manifest-path "$src/Cargo.toml" --locked --offline --release --bin attoc --target-dir "$RUNNER_TEMP/sequence-build"
+          compiler="$RUNNER_TEMP/sequence-build/release/attoc"
+          sha256sum "$compiler"
+          node "$src/tests/bounded-sequence-guest.mjs" "$compiler" "$fixtures"
+          node "$src/tests/bounded-sequence-runtime-input.mjs" "$compiler" "$fixtures"
