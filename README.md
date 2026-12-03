@@ -18,4 +18,4 @@ Reject tracked Python artifacts and source-language violations, distinguish desi
 
 ## Current status
 
-Research-stage design; implementation and CI coverage are not established by this README. No live financial services or production credentials. See the [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
+Case-insensitive tracked Python-artifact filename classifier; not source/runtime analysis. Rust 2024, locked dependencies and local pinned CI are merged in [PR #1](https://github.com/atto-holdings/ah-policy-checker.rs/pull/1). Its exact head passed the Python artifact check, formatting, Clippy and locked debug/release tests before merge. This is an initial simulation primitive, not the complete mission. No real funds, customer data or production credentials. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
