@@ -1,0 +1,67 @@
+// Bounded scalar decision model for one tracked synthetic capture.
+// phase: 0 absent, 1 pending, 2 uncertain, 3 confirmed, 4 failed.
+// action: 1 begin, 2 mark uncertain, 3 confirm, 4 fail.
+// identity: 0 invalid, 1 tracked operation, 2 fresh other operation.
+// content: 0 conflicting amount, 1 original amount.
+// context: 0 current, 1 foreign entity, 2 stale epoch, 3 stale revision.
+// This is admission/receipt classification, not a persistent actor or payment service.
+fnc classify_effect(int phase, int action, int identity, int content, int context): Result<int,int> {
+    if context == 1 then return Err(1); fi
+    if context == 2 then return Err(2); fi
+    if identity == 0 then return Err(3); fi
+    if phase >= 3 then
+        if identity == 1 then
+            if action == 2 then
+                if phase == 3 then return Ok(4); fi
+                return Ok(5);
+            fi
+            if content == 0 then return Err(4); fi
+            if action == 1 then
+                if phase == 3 then return Ok(4); fi
+                return Ok(5);
+            fi
+            if phase == 3 then
+                if action == 3 then return Ok(4); fi
+                return Err(4);
+            fi
+            if action == 4 then return Ok(5); fi
+            return Err(4);
+        fi
+    fi
+    if phase == 1 then
+        if action == 1 then
+            if identity != 1 then return Err(5); fi
+            if content == 0 then return Err(4); fi
+            return Ok(2);
+        fi
+    fi
+    if phase == 2 then
+        if action == 1 then
+            if identity != 1 then return Err(5); fi
+            if content == 0 then return Err(4); fi
+            return Ok(3);
+        fi
+    fi
+    if action == 1 then
+        if context == 3 then return Err(6); fi
+        return Ok(1);
+    fi
+    if identity != 1 then return Err(7); fi
+    if phase == 0 then return Err(7); fi
+    if phase >= 3 then return Err(7); fi
+    if action == 2 then
+        if phase == 2 then return Ok(3); fi
+        if context == 3 then return Err(6); fi
+        return Ok(3);
+    fi
+    if content == 0 then return Err(4); fi
+    if context == 3 then return Err(6); fi
+    if action == 3 then return Ok(4); fi
+    return Ok(5);
+}
+fnc observe_effect(int phase, int action, int identity, int content, int context): int {
+    match classify_effect(phase, action, identity, content, context) over
+        on Ok(value) -> { return value; }
+        on Err(code) -> { return -code; }
+    end
+}
