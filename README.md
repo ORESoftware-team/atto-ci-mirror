@@ -38,3 +38,19 @@ Design target: privacy controls and due process, not immunity from lawful orders
 Map synthetic data classes and retention rules, implement deletion/redaction contracts and test unauthorized disclosure; document lawful request review.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Privacy and retention. Identity and compliance supply required data categories; audit and infrastructure enforce controlled access.
+
+### Representative scenario
+
+A support request receives only authorized redacted evidence, not an unrestricted customer record.
+
+### Next acceptance gate
+
+Model retention, deletion, lawful disclosure review and negative access tests.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
