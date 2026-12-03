@@ -38,3 +38,19 @@ Design target: read-only comparison and controlled correction proposals.
 Define immutable input snapshots, matching rules and discrepancy classifications; produce proposed correction entries and verify conservation and repeatability.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Accounting reconciliation. Ledger and external statements supply independent facts; audit records discrepancy evidence; Atto reconciliation owns case workflows.
+
+### Representative scenario
+
+A missing provider confirmation generates an unresolved discrepancy rather than an invented balancing entry.
+
+### Next acceptance gate
+
+Implement reproducible matching, discrepancy taxonomy and separately approved correction proposals.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
