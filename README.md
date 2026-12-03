@@ -25,3 +25,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Uses `ah-platform-sdk.rs` for API access and `ah-platform-sandbox.rs` for local exercises; `ah-authorization.rs` defines permissions. The CLI must not write directly to ledger storage.
+
+## Implementation baseline and next milestones
+
+Initial goal: a Rust CLI for local development and audited operator workflows.
+
+Add environment selection, read-only commands, synthetic transfer demonstrations and negative permission tests; exclude production override commands.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
