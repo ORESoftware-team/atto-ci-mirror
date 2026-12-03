@@ -1,0 +1,3 @@
+# Typed entity ledger v1
+
+Generic identified postings and ledgers retain the original `Posting` and `Ledger` aliases. Each `EntityLedger` operation targets exactly one book. Operation IDs are scoped to that entity; callers must authorize the entity, account and asset independently. No cross-entity transfer is implemented. Each asset balances independently. Failure leaves prior state intact, and failed first postings do not create books. This remains an in-memory reference; no persistence, concurrency, spendable-balance enforcement or production authorization is claimed. Canonical currency identity and exact money integration are separate consumers. No real funds.
