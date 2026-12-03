@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns evidence records and tamper-evident audit integrity; ledger supplies posting references; identity and authorization supply actor context; compliance and reconciliation consume audit evidence.
+
+## Implementation baseline and next milestones
+
+Design target: audit evidence, not a substitute for the accounting journal.
+
+Define append-only event schema, integrity chains, access and retention policy; test tampering, truncation and redaction.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
