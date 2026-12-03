@@ -1,2 +1,24 @@
 # ah-merchant.rs
-Atto Holdings | ah-merchant.rs
+
+Merchant onboarding and payment account domain for Atto Holdings.
+
+## Mission and scope
+
+Model merchant identity, capabilities and payment lifecycle with compliance boundaries. These are target capabilities, not a claim of current implementation.
+
+## Repository relationships
+
+- [ah-pay.rs](https://github.com/atto-holdings/ah-pay.rs)
+- [ah-invoicing.rs](https://github.com/atto-holdings/ah-invoicing.rs)
+- [ah-identity.rs](https://github.com/atto-holdings/ah-identity.rs)
+- [ah-compliance.rs](https://github.com/atto-holdings/ah-compliance.rs)
+
+Organization policy: [.github](https://github.com/atto-holdings/.github). Architecture: [atto-holdings-docs](https://github.com/atto-holdings/atto-holdings-docs). These links describe intended boundaries, not necessarily existing Cargo dependencies.
+
+## Engineering and verification
+
+Rust 2024; no Python source, scripts or tooling. For initialized Cargo projects: `cargo fmt --all -- --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test --all-targets --all-features`. Add boundary, invariant, failure and cross-repository contract tests.
+
+## Readiness
+
+Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
