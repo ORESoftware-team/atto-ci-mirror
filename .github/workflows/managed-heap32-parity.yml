@@ -1,0 +1,74 @@
+name: Managed heap32 golden parity
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  java-heap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch exact Java allocator and shared golden vectors
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/heap-java"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.java.git 2f2604d0346d9a478b9bdaf6a8e7c87a6b3f9aa7
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 2f2604d0346d9a478b9bdaf6a8e7c87a6b3f9aa7
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          test "$(git hash-object "$src/src/main/java/dev/oreslang/runtime/ActorSlabHeap.java")" = cfed9ec083761716e58fd588cb4d3387b7590ec9
+          test "$(git hash-object "$src/src/test/java/dev/oreslang/runtime/ActorSlabHeapTest.java")" = cf0505cb1ec32d471c6dfb1f085f2d998d0e61bd
+          test "$(git hash-object "$src/contracts/actor-slab-heap/v1/actor_slab_heap_golden_v1.txt")" = 13f1c83d17f94ffeb5383f88f6c87d1db31c734a
+          test "$(git hash-object "$src/contracts/actor-slab-heap/v1/actor_slab_heap_golden_v2.txt")" = c1ccc5821ca704df65709e670074c83e29fa8e23
+      - name: Execute actual Java slab and golden tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y junit5
+          src="$RUNNER_TEMP/heap-java"
+          cd "$src"
+          java="$JAVA_HOME_21_X64/bin/java"
+          javac="$JAVA_HOME_21_X64/bin/javac"
+          junit=/usr/share/java/junit-platform-console-standalone.jar
+          "$java" -version
+          test -f "$junit"
+          mkdir -p "$RUNNER_TEMP/java-heap-classes"
+          "$javac" --release 21 -cp "$junit" -d "$RUNNER_TEMP/java-heap-classes" src/main/java/dev/oreslang/runtime/ActorSlabHeap.java src/test/java/dev/oreslang/runtime/ActorSlabHeapTest.java
+          "$java" -jar "$junit" --class-path "$RUNNER_TEMP/java-heap-classes" --select-class dev.oreslang.runtime.ActorSlabHeapTest --fail-if-no-tests
+  net-heap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch exact .NET allocator and golden vectors
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/heap-net"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.net.git e37f048dba9f14ae5b6c5d775241297065cb6413
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = e37f048dba9f14ae5b6c5d775241297065cb6413
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          test "$(git hash-object "$src/runtime/Ores.Net.Runtime/ActorSlabHeap.cs")" = 8ab2353690cb7b889eba01c58f3d9d498d63ee29
+          test "$(git hash-object "$src/verification/Ores.Net.Tests/ActorSlabHeapSelfTest.cs")" = 4aef6ecdf978199c2e44499de35823909ed0c9fa
+          test "$(git hash-object "$src/verification/Ores.Net.ActorSlabHeapProbe/Ores.Net.ActorSlabHeapProbe.csproj")" = 81f723de8936c7b2460835c8b5276a70f2374551
+          test "$(git hash-object "$src/contracts/actor-slab-heap/v1/actor_slab_heap_golden_v1.txt")" = 13f1c83d17f94ffeb5383f88f6c87d1db31c734a
+          test "$(git hash-object "$src/contracts/actor-slab-heap/v1/actor_slab_heap_golden_v2.txt")" = c1ccc5821ca704df65709e670074c83e29fa8e23
+      - name: Execute actual NativeAOT slab probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/heap-net"
+          dotnet --info
+          dotnet publish verification/Ores.Net.ActorSlabHeapProbe/Ores.Net.ActorSlabHeapProbe.csproj -c Release -r linux-x64 -p:PublishAot=true -o "$PWD/.qualification"
+          file .qualification/Ores.Net.ActorSlabHeapProbe
+          test "$(head -c 4 .qualification/Ores.Net.ActorSlabHeapProbe | od -An -tx1 | tr -d ' \n')" = 7f454c46
+          .qualification/Ores.Net.ActorSlabHeapProbe | tee "$RUNNER_TEMP/heap-net.log"
+          grep -F 'ActorSlabHeapSelfTest: PASS' "$RUNNER_TEMP/heap-net.log"
