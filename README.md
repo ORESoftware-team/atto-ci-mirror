@@ -28,3 +28,15 @@ Root Cargo manifest and local CI configuration are present on `main`. CI include
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns executable models and machine-checkable claims for financial and security invariants. Ledger, financial core and authorization provide implementations under test; conformance tests cross-component behavior. Verification is not a runtime dependency and does not grant release approval.
+
+## Implementation baseline and next milestones
+
+The initial bounded ledger model exhaustively evaluates 50,625 four-event histories; the CI test passed before the implementation PR was merged. See [verification run](https://github.com/atto-holdings/ah-formal-verification.rs/actions/runs/47163141420). The domain is two accounts, one asset, three identifiers and amounts from -2 to 2. This is not an unbounded proof.
+
+Expand to overflow, multi-asset accounting, concurrency and crash recovery; introduce Kani/Verus with explicit assumptions, proof coverage and counterexample handling. Keep source snapshots pinned and verify their blob identities in CI.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
