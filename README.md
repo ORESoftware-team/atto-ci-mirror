@@ -25,3 +25,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Implements Bitcoin-specific adapter under `ah-blockchain.rs`; wallet owns user review/signing boundary; currencies supplies network identity; monitor tracks confirmations and reorgs.
+
+## Implementation baseline and next milestones
+
+Design target: Bitcoin Signet integration; no claim of working mainnet operations.
+
+Implement Signet-only read and unsigned transaction fixtures with vetted Rust libraries; verify addresses, fee units, UTXO selection and reorg handling; no key custody.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
