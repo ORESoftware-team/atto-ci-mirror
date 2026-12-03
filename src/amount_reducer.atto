@@ -1,0 +1,25 @@
+// Bounded simulation-only amount reducer. Input state must satisfy the payment invariants.
+fnc decide_amount(kind: int, authorized: int, captured: int, released: int, settled: int, refunded: int, amount: int): int {
+    if amount <= 0 then return -1; fi
+    if kind eq 1 then
+        if authorized eq 0 then return amount; fi
+        return -1;
+    fi
+    if kind eq 2 then
+        if amount > authorized - released - captured then return -1; fi
+        return captured + amount;
+    fi
+    if kind eq 3 then
+        if amount > authorized - captured - released then return -1; fi
+        return released + amount;
+    fi
+    if kind eq 4 then
+        if amount > captured - settled then return -1; fi
+        return settled + amount;
+    fi
+    if kind eq 5 then
+        if amount > settled - refunded then return -1; fi
+        return refunded + amount;
+    fi
+    return -1;
+}
