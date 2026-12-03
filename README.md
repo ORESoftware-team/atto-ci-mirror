@@ -25,6 +25,9 @@ A Rust 2024 in-memory journal with per-asset balance checks, checked amounts, st
 
 Root Cargo manifest and local CI configuration are present on `main`. CI includes tracked Python-artifact rejection; execution and complete coverage are not established by this audit.
 
+
+CI alignment: [PR #2](https://github.com/atto-holdings/ah-ledger.rs/pull/2) passed executed Python artifact, Rust formatting, Clippy, locked debug and release test steps and was merged. Local CI uses pinned checkout and disabled credential persistence. Shared workflow adoption and production readiness remain separate gates.
+
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
