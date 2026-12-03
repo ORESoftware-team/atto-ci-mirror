@@ -71,3 +71,7 @@ Keep the existing current-status section accurate. Review the [engineering chart
 ## Restricted resolver and crash qualification
 
 [ah-storage.rs PR #6](https://github.com/atto-holdings/ah-storage.rs/pull/6) adds a dedicated restricted financial-confirmation API and integrated PostgreSQL server crash/restart test. [Exact-head CI](https://github.com/atto-holdings/ah-storage.rs/actions/runs/47180595362) passed. The restricted login cannot directly mutate ledger tables or invoke the raw posting API; committed postings and workflow receipts survive server SIGKILL, while uncommitted changes roll back together. This guarantee is scoped to the simulation integration and role configuration; privileged administrators, receipt authentication and entity-level authorization remain outside it.
+
+## Entity-scoped recorded financial plans
+
+[ah-storage.rs PR #7](https://github.com/atto-holdings/ah-storage.rs/pull/7) replaces the old resolver grant with entity-scoped admission, dispatch, evidence and confirmation capabilities. A confirmer receives operation IDs rather than arbitrary postings, and the admitted plan is used for atomic journal resolution. [Executed CI](https://github.com/atto-holdings/ah-storage.rs/actions/runs/47181470960) verifies separate logins, replay and scope denial. Domain derivation of plans and external receipt verification remain required; no production authorization is claimed.
