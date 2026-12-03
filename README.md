@@ -38,3 +38,19 @@ Design target: wealth software, not regulated advice, custody or investment exec
 Build synthetic multi-currency portfolio dashboards, transparent valuation timestamps and concentration reports; add suitability and legal gates before any advisory service.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Wealth product orchestration. Portfolio and investment adapters supply positions; wealth risk and FX provide analytics; Atto portfolio tracks events.
+
+### Representative scenario
+
+A stale price is displayed as stale rather than presented as current net worth.
+
+### Next acceptance gate
+
+Build a synthetic multi-currency portfolio view with explicit valuation provenance and no live advice or trading.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
