@@ -38,3 +38,19 @@ Design target: portfolio risk analytics, not investment recommendations.
 Model synthetic currency, jurisdiction, provider and instrument concentration; test missing data and stress scenarios; document assumptions and no advice claims.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Portfolio risk. Portfolio and FX supply exposures; Wealth and Atto portfolio consume scenario results.
+
+### Representative scenario
+
+A stale valuation or unknown jurisdiction is reported as incomplete risk evidence, not zero exposure.
+
+### Next acceptance gate
+
+Define concentration, stress and missing-data tests with explicit assumptions.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
