@@ -64,6 +64,10 @@ jobs:
           rustc +1.85.1 --edition=2024 -D warnings ci/actor_oracle.rs -o "$RUNNER_TEMP/actor-oracle"
       - name: Execute two payment actors with FIFO mail and isolated state
         run: node ci/actor_parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/actor-oracle"
+      - name: Build multi-kind effect Rust oracle
+        run: rustc +1.85.1 --edition=2024 -D warnings ci/multi_effect_oracle.rs -o "$RUNNER_TEMP/multi-effect-oracle"
+      - name: Execute 14780 compiled multi-kind histories
+        run: node ci/multi-effect-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/multi-effect-oracle"
       - name: Build independent bounded actor-history reference
         run: |
           sha256sum ci/actor_history_oracle.rs ci/actor_history_parity.mjs

@@ -51,3 +51,10 @@ The Rust reference reducer is now merged in [ah-pay.rs PR #2](https://github.com
 ## Definitive failure persistence contract
 
 The scoped PostgreSQL prototype now implements [definitive rejected effect resolution](https://github.com/atto-holdings/ah-storage.rs/pull/10) with [executed database evidence](https://github.com/atto-holdings/ah-storage.rs/actions/runs/47186882650). A trusted evidence service binds a terminal decision to the original operation, and the storage layer commits the prebound rejection state and receipt without the positive posting plan. A timeout is not a terminal decision; preserve uncertainty. A rejected new effect does not cancel or release unrelated existing reservations. This is a Rust/SQL boundary, not an executed durable Atto actor or cryptographically verified negative-receipt integration.
+
+## Cross-organization finance collaboration
+
+- **Design peer:** [atto-xo-execution-engine.rs](https://github.com/atto-xo/atto-xo-execution-engine.rs). Compare durable effect identity, independent authorization and uncertain-outcome reconciliation.
+- **Local integration:** Use the related repositories and ownership boundaries above as planned contracts, not as proof of existing imports.
+- **[Questor Ledger](https://github.com/questor-ledger):** candidate for a design comparison; inventory and interfaces remain unverified.
+- **Evidence:** Exchange reviewed synthetic fixtures and versioned contracts only, with source revisions, negative cases and executed results. Do not exchange customer records, secrets, licensed feeds or balance access. Collaboration is proposed, not implemented or production-qualified.
