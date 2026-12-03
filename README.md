@@ -38,3 +38,19 @@ Design target: simulated rail adapters and failure injection.
 Build mock rails with deterministic timeouts, duplicate callbacks, ambiguous outcomes and reversals; require partner approval for real connections.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** External payment adapter contracts. Pay, settlement and payment engine consume normalized provider receipts; reconciliation compares evidence with ledger.
+
+### Representative scenario
+
+A provider repeats a callback after a timeout; duplicate evidence must not create another posting.
+
+### Next acceptance gate
+
+Implement deterministic mock providers, callback authentication contracts and uncertainty tests.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
