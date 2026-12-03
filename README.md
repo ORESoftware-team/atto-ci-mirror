@@ -63,3 +63,10 @@ Keep the existing current-status section accurate. Review the [engineering chart
 ## Payment/evidence wire conformance
 
 [Merged PR #8](https://github.com/atto-holdings/ah-platform-conformance.rs/pull/8) uses exact Git-blob-verified source snapshots to compare an actual validated payment plan with the signed Ed25519 fixture's canonical plan bytes. See [design and pinned commits](docs/payment-evidence-wire.md) and [successful CI](https://github.com/atto-holdings/ah-platform-conformance.rs/actions/runs/47183537588). Signature verification is tested separately in the upstream crypto crate. This is one positive interoperability vector, not an integrated payment/receipt/database service or Atto guest qualification.
+
+## Cross-organization finance collaboration
+
+- **Design peer:** [atto-xo-conformance-tests](https://github.com/atto-xo/atto-xo-conformance-tests). Exchange synthetic golden and negative fixtures; distinguish modeled and executed evidence.
+- **Local integration:** Use the related repositories and ownership boundaries above as planned contracts, not as proof of existing imports.
+- **[Questor Ledger](https://github.com/questor-ledger):** candidate for a design comparison; inventory and interfaces remain unverified.
+- **Evidence:** Exchange reviewed synthetic fixtures and versioned contracts only, with source revisions, negative cases and executed results. Do not exchange customer records, secrets, licensed feeds or balance access. Collaboration is proposed, not implemented or production-qualified.
