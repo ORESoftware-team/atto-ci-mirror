@@ -43,3 +43,19 @@ The initial bounded ledger model exhaustively evaluates 50,625 four-event histor
 Expand to overflow, multi-asset accounting, concurrency and crash recovery; introduce Kani/Verus with explicit assumptions, proof coverage and counterexample handling. Keep source snapshots pinned and verify their blob identities in CI.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Invariant assurance. Ledger, financial core and authorization supply implementations; conformance consumes results.
+
+### Representative scenario
+
+Enumerate bounded histories including duplicate identifiers, rejected postings and replay; distinguish finite coverage from mathematical proof.
+
+### Next acceptance gate
+
+Extend to multi-asset, overflow and concurrency; record proof assumptions and actual tool output.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
