@@ -26,3 +26,15 @@ The root `Cargo.toml` and standard `.github/workflows/ci.yml` were not found on 
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns fraud signals and risk review, separate from credit underwriting; Pay, Bank and identity provide events, compliance and authorization enforce approved decisions, audit preserves evidence.
+
+## Implementation baseline and next milestones
+
+Design target: simulated risk signals and controlled review, not production surveillance.
+
+Build synthetic event rules, explainable alerts, false-positive review and replay tests; no opaque automated account restrictions without approved policy.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
