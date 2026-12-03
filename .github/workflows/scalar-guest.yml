@@ -86,3 +86,16 @@ jobs:
             sha256sum "$work/$name.wasm"
           done
           node fixtures/differential/compare.mjs "$work" "$work/expected.txt"
+      - name: Execute transaction lifecycle differential fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          compiler="$RUNNER_TEMP/atto-build/release/attoc"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          test "$(git hash-object fixtures/lifecycle/transactions.rs)" = "547d11a199e00974000050db28171b932e3d7203"
+          sha256sum fixtures/lifecycle/*
+          rustc +1.85.1 --edition=2024 -C overflow-checks=yes fixtures/lifecycle/reference.rs -o "$work/reference"
+          "$work/reference" > "$work/expected.txt"
+          sha256sum "$work/reference" "$work/expected.txt"
+          node fixtures/lifecycle/compare.mjs "$compiler" "$work" "$work/expected.txt"
