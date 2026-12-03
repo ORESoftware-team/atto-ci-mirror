@@ -1,0 +1,94 @@
+// Simulation fixture: one fixed capture identity and preauthorized 10 minor units.
+// Scalar mail: 1 begin capture 2, 2 conflicting begin capture 3,
+// 3 mark uncertain, 4 confirm capture 2, 5 definitively fail capture 2.
+// This bounded actor does not support arbitrary payment IDs or authenticated receipts.
+define actor PaymentPilot as
+    let int phase = 0;
+    let int captured = 0;
+    let int revision = 2;
+
+    receive(ActorMail<int> mail): void {
+        let int decision = -7;
+        if mail.value == 1 then
+            if self.phase == 0 then
+                self.phase = 1;
+                self.revision = self.revision + 1;
+                decision = 1;
+            elif self.phase == 1 then
+                decision = 2;
+            elif self.phase == 2 then
+                decision = 3;
+            elif self.phase == 3 then
+                decision = 4;
+            else
+                decision = 5;
+            fi
+        elif mail.value == 2 then
+            // The fixed fixture only sends conflicting content after admission.
+            decision = -4;
+        elif mail.value == 3 then
+            if self.phase == 1 then
+                self.phase = 2;
+                self.revision = self.revision + 1;
+                decision = 3;
+            elif self.phase == 2 then
+                decision = 3;
+            elif self.phase == 3 then
+                decision = 4;
+            elif self.phase == 4 then
+                decision = 5;
+            fi
+        elif mail.value == 4 then
+            if self.phase == 1 || self.phase == 2 then
+                self.phase = 3;
+                self.captured = 2;
+                self.revision = self.revision + 1;
+                decision = 4;
+            elif self.phase == 3 then
+                decision = 4;
+            elif self.phase == 4 then
+                decision = -4;
+            fi
+        elif mail.value == 5 then
+            if self.phase == 1 || self.phase == 2 then
+                self.phase = 4;
+                self.revision = self.revision + 1;
+                decision = 5;
+            elif self.phase == 4 then
+                decision = 5;
+            elif self.phase == 3 then
+                decision = -4;
+            fi
+        fi
+        stdio.println(decision);
+        stdio.println(self.captured);
+        stdio.println(self.revision);
+        stdio.println(mail.sequence);
+        return;
+    }
+end
+
+pub fnc main(): int {
+    val a = spawn PaymentPilot();
+    val b = spawn PaymentPilot();
+    a.send(4);
+    b.send(5);
+    a.send(1);
+    b.send(1);
+    a.send(1);
+    b.send(2);
+    a.send(2);
+    b.send(3);
+    a.send(3);
+    b.send(1);
+    a.send(3);
+    b.send(5);
+    a.send(4);
+    b.send(5);
+    a.send(4);
+    b.send(4);
+    a.send(5);
+    b.send(1);
+    a.send(1);
+    return 0;
+}

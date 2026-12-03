@@ -1,0 +1,11 @@
+# Bounded effect admission parity candidate
+
+This scalar Result-based reducer classifies decisions for a single tracked capture after a confirmed authorization of 10 minor units. It uses the existing pinned Rust payment snapshot, with 5 phases (absent, pending, uncertain, confirmed, failed), 4 actions, 3 operation identities, 2 content variants, and 4 contexts: 480 deterministic fixtures. A mismatched writer epoch is denied, including a future epoch. The Rust oracle creates actual state via begin/resolve/reactivate and checks amounts and context are unchanged on errors. Each guest is compiled and executed with an exact expected decision, no imports and zero panic; hashes record sources/artifacts. The previously qualified amount suite remains unchanged. Result construction and constructor matching use currently qualified syntax; first-class Pattern descriptors and bare constructor arms are tracked upstream in atto-platform-conformance #750 and atto-spec #470, and are not claimed supported here.
+
+This is a bounded decision projection, not an actual Atto actor, unbounded operation log, durable state mutation, full-width arithmetic or external authentication. Only Rust reference state is inspected for failure atomicity; the Atto guest returns the decision, not a persisted state. Input codes are a closed fixture domain; the implementation is not a public API for arbitrary phase/action/context values. No real funds. Executed PASS.
+
+Integration: preserved #3 capture-effect history suite and its original oracle, and renamed this independent oracle and documentation to avoid collisions. Requalify all four suites on the merged tree.
+
+## Combined exact-head verification
+
+[PR #11](https://github.com/atto-holdings/ah-payment-engine.atto/pull/11) merged at `e70910766cad50f35a33cfe5b94be0c55f976802`; [CI 47193478828](https://github.com/atto-holdings/ah-payment-engine.atto/actions/runs/47193478828) executed all four suites together (270 amount decisions, 384 sequential histories / 1,600 transitions, 2,744 capture-effect histories / 8,232 transitions, 480 effect decisions). All passed on exact head `48f750e2d7ffbd483998d89c6d2262ad59b003f9`. Preserves both independent oracles; no actor or durable recovery claim.
