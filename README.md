@@ -22,4 +22,4 @@ Test capture/refund bounds, duplicate messages, expiration, unknown external out
 
 ## Current status
 
-Research-stage design; implementation and compiler/runtime qualification are not established by this README. No live funds, customer data, lending, custody or production credentials. No Python. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
+The [payment lifecycle contract](PAYMENT-LIFECYCLE.md) defines checked amount bounds, command identity, uncertain effects, and twelve acceptance scenarios. No executable Atto source or guest execution is claimed; implementation and compiler/backend qualification are next. No live funds, customer data, lending, custody or production credentials. No Python. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
