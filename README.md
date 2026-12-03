@@ -38,3 +38,19 @@ Design target: Sepolia integration, not mainnet execution.
 Implement Sepolia-only read and unsigned transaction fixtures; verify chain IDs, nonce and fee units, token contract identity and reorgs; no private keys.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Ethereum adapter. Blockchain and asset registry define network/token identity; wallet and monitor consume observations.
+
+### Representative scenario
+
+A Sepolia request with mainnet chain ID or wrong token address must fail.
+
+### Next acceptance gate
+
+Test chain ID, nonce, fee, address and reorg behavior against synthetic or testnet evidence.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
