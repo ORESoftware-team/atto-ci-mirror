@@ -7,3 +7,5 @@ CI exercises overflow and unbalanced rollback, exact replay, competing IDs, enti
 ## Rust/PostgreSQL differential history
 
 Candidate extends the existing disposable database test with 28 deterministic ordered requests against the typed Rust in-memory entity ledger and actual SQL post function. It compares decision, all 12 synthetic balance cells and journal row counts after each request, including duplicates, conflicts, unbalanced and zero postings, corrected retries and entity isolation. These tests intentionally use the shared positive numeric identity subset; no canonical asset registry or production adapter is implied. Exact candidate execution required.
+
+Integration note: typed entity ledger parent is now on main. Requalify the current merged preview with both standard Rust verification and explicitly executed PostgreSQL history comparison.
