@@ -26,3 +26,15 @@ The root `Cargo.toml` and standard `.github/workflows/ci.yml` were not found on 
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns jurisdiction-specific capability and control policy; identity supplies verification evidence, fraud detection supplies signals, privacy handles minimization, product services consult policy before regulated actions.
+
+## Implementation baseline and next milestones
+
+Design target: simulated policy evaluation, not a claim of regulatory compliance or authorization.
+
+Define default-disabled country/product matrix, version rules, record reasoned decisions and test unknown jurisdictions; obtain qualified legal review before live use.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
