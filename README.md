@@ -21,7 +21,7 @@ Record exact compiler and source identities, reject skipped runs, compare errors
 
 ## Current status
 
-Research-stage design; implementation and compiler/runtime qualification are not established by this README. No live funds, customer data, lending, custody or production credentials. No Python. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
+The first bounded scalar Rust/Wasm guest qualification is merged in [PR #1](https://github.com/atto-holdings/ah-platform-conformance.atto/pull/1). [Executed CI](https://github.com/atto-holdings/ah-platform-conformance.atto/actions/runs/47174262261) rebuilt a pinned compiler, ran a synthetic arithmetic guest returning 400, and rejected an unbound name with E_UNBOUND and no artifact. See [SCALAR-GUEST.md](SCALAR-GUEST.md) for provenance. Actor execution, other backends and Rust/Atto financial contract equivalence remain unqualified. No live funds, customer data, lending, custody or production credentials. No Python. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
 
 ## Engineering context and integration contract
 
