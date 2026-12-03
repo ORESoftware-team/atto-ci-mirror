@@ -38,3 +38,19 @@ Design target: digital banking software; no license, deposits or live service im
 Implement simulation-only account opening and transfers, entity-qualified policies, reconciliation and explicit disabled live capabilities.
 
 Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
+
+## Engineering context and integration contract
+
+**Layer:** Bank product orchestration. Accounts, transactions, treasury and partner adapters supply domain services; Atto bank operations owns long-lived workflows.
+
+### Representative scenario
+
+Synthetic account opening succeeds only when entity and policy permit it; no live deposit endpoint exists.
+
+### Next acceptance gate
+
+Integrate simulated account and transfer services with explicit disabled live capabilities.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
