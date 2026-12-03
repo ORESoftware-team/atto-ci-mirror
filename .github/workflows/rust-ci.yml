@@ -1,0 +1,39 @@
+name: Reusable Rust verification
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reject prohibited tracked artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' path; do
+            case "${path,,}" in
+              *.py|*.pyi|*.pyw|*.pyc|*/pyproject.toml|pyproject.toml|*requirements*.txt|*pipfile*|*setup.cfg|*/__pycache__/*|__pycache__/*|*poetry.lock|*uv.lock)
+                printf 'Prohibited Python artifact: %s\n' "$path" >&2
+                exit 1
+                ;;
+            esac
+            if [[ -L "$path" ]]; then
+              printf 'Tracked symlink requires review: %s\n' "$path" >&2
+              exit 1
+            fi
+          done < <(git ls-files -z)
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt,clippy
+      - name: Formatting
+        run: cargo +1.85.1 fmt --all -- --check
+      - name: Lints
+        run: cargo +1.85.1 clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - name: Debug tests
+        run: cargo +1.85.1 test --workspace --all-targets --all-features --locked
+      - name: Release tests
+        run: cargo +1.85.1 test --workspace --all-targets --all-features --release --locked
