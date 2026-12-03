@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Implements Solana-specific adapters under `ah-blockchain.rs`; wallet owns user approval, assets identifies token mints and networks, monitor tracks commitments.
+
+## Implementation baseline and next milestones
+
+Design target: Solana devnet adapter; no mainnet execution.
+
+Implement devnet-only read and unsigned transaction fixtures, blockhash expiration, fee and mint validation, explicit commitment levels and failure tests.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
