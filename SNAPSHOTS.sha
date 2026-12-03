@@ -2,3 +2,6 @@
 f90e7e4f6a9f0939eff33e1c28840826abf67477 src/ledger.rs
 6a142f150c236357088122c539b5ed47cfae3ecd src/lending.rs
 d4eece645da9e8d8067b1147797d83d0a05adf11 src/authorization.rs
+643fa7f985e1ad0376fedab5969c51188beb69bf snapshots/payment_evidence/payment.rs
+4194736f2f4a9decc4552e8a852231f7efdea0f8 snapshots/payment_evidence/planning.rs
+4cc05cce69615c6e3a2c5cd159ed597be3fb941b snapshots/payment_evidence/evidence_fixture.rs
