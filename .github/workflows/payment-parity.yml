@@ -22,7 +22,7 @@ jobs:
           done < <(git ls-files -z)
           git rev-parse HEAD
           git rev-parse 'HEAD^{tree}'
-          sha256sum src/amount_reducer.atto ci/payment_snapshot.rs ci/oracle.rs ci/parity.mjs
+          sha256sum src/amount_reducer.atto ci/payment_snapshot.rs ci/oracle.rs ci/parity.mjs src/history_reducer.atto ci/history_oracle.rs ci/history-parity.mjs
           test "$(git hash-object ci/payment_snapshot.rs)" = '643fa7f985e1ad0376fedab5969c51188beb69bf'
       - name: Build pinned public compiler
         shell: bash

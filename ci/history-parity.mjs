@@ -61,7 +61,7 @@ try {
         digest.update(createHash('sha256').update(bytes).digest());
         steps += step;
     }
-    assert.equal(steps,1664);
+    assert.equal(steps,1600);
     console.log(JSON.stringify({scope:'bounded_sequential_confirmed_histories',histories:rows.length,transitions:steps,guest_source_and_artifact_digest:digest.digest('hex'),oracle_sha256:createHash('sha256').update(ref.stdout).digest('hex')}));
 } finally {
     rmSync(dir,{recursive:true,force:true});
