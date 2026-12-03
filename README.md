@@ -22,3 +22,19 @@ Record exact compiler and source identities, reject skipped runs, compare errors
 ## Current status
 
 Research-stage design; implementation and compiler/runtime qualification are not established by this README. No live funds, customer data, lending, custody or production credentials. No Python. Follow the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md) and [architecture catalog](https://github.com/atto-holdings/atto-holdings-docs).
+
+## Engineering context and integration contract
+
+**Layer:** Cross-language guest assurance. Rust conformance supplies reference results; contracts and bridge define wire compatibility; sandbox provides deterministic actor scenarios.
+
+### Representative scenario
+
+Run an identical synthetic payment history through Rust and qualified Atto backends and compare transitions, errors and financial effects.
+
+### Next acceptance gate
+
+Pin compiler and guest source identities; execute positive and negative scenarios and report unsupported backends explicitly.
+
+### Contribution and evidence
+
+Keep the existing current-status section accurate. Review the [engineering charter](https://github.com/atto-holdings/.github/blob/main/AGENTS.md), [group architecture](https://github.com/atto-holdings/atto-holdings-docs) and [production gates](https://github.com/atto-holdings/ah-holdings/blob/main/PRODUCTION-GATES.md). This scenario is a target, not an assertion that it executes today. Changes must preserve privacy, explicit authorization and synthetic-only operation. No Python.
