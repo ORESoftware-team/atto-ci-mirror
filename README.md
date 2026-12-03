@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns conversion quotes and exact conversion rules; currencies and financial core supply scales and arithmetic; Pay, Bank and Wealth consume quotes; ledger records each asset leg separately.
+
+## Implementation baseline and next milestones
+
+Design target: simulated FX, no market feeds, execution or dealing.
+
+Model rational rates, quote expiry, explicit rounding and fee attribution; test overflow, stale rates and conservation per asset.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
