@@ -26,3 +26,15 @@ The default branch has a repository mission and architectural scope. The root `C
 ## Readiness
 
 Development only. Use synthetic data and simulated funds; no production, custody, licensing or regulated-service claims until independently approved.
+
+## Ownership and integration boundaries
+
+Owns adapter contracts for future investment providers; portfolio consumes normalized positions and valuation facts; reconciliation compares external and internal records; Wealth orchestrates approved displays.
+
+## Implementation baseline and next milestones
+
+Design target: no trading, securities custody or investment solicitation.
+
+Implement mock provider, instrument mapping, corporate action events and stale-data tests; require licensing and partner approval before execution.
+
+Keep the status and links current when a contract or milestone changes. All examples and tests must use synthetic data; no live financial operations.
