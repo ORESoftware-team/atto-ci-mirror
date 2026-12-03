@@ -1,0 +1,25 @@
+name: Ref32 stack and heap contract proofs
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Execute stack and Ref32 contract obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          git rev-parse 'HEAD^{tree}'
+          z3 --version
+          test "$(git hash-object proofs/ref32-stack.smt2)" = '8acddea5abed3636996642113968ef90fa77ff84'
+          sha256sum proofs/ref32-stack.smt2
+          actual=$(z3 -T:30 proofs/ref32-stack.smt2)
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n')"
