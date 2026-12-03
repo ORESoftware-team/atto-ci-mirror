@@ -16,6 +16,8 @@
       (<= 0 p) (<= 0 o h)
       (=> (= p 0) (= o 0))
       (<= (+ s f h m p) budget)))
+; The allocator constructor rejects invalid budgets before creating state.
+(assert (and (<= 0 budget) (<= budget 9223372036854775807)))
 (push)
 (assert (not (inv 0 0 0 0 0 0)))
 (check-sat)
