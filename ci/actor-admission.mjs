@@ -23,7 +23,10 @@ try{
       const expected=source.match(/^\/\/ expect-error: (E_[A-Z_]+)$/m)?.[1];
       assert.ok(expected);
       assert.equal(built.status,1,name+': '+built.stderr);
-      assert.match(built.stderr,new RegExp('(?:^|\\n)'+expected+':'),name);
+      const diagnostics=built.stderr.trim().split('\n').map(line=>line.match(/^(.*): (\d+):(\d+): (E_[A-Z_]+): /)).filter(Boolean);
+      assert.equal(diagnostics.length,1,name+': '+built.stderr);
+      assert.equal(diagnostics[0][1],path,name);
+      assert.equal(diagnostics[0][4],expected,name);
       assert.equal(existsSync(out),false,name+': rejected source emitted artifact');
       console.log('REJECTED_NO_ARTIFACT '+name+' '+expected);
       rejected++;
