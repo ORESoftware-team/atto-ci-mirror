@@ -1,0 +1,79 @@
+name: Pinned native compiler sequence parity
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  llvm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Pin exact public source and fixture identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          for entry in 'atto-platform-conformance 0dcef1def652f976e6b6f910987c828fd1912c73' 'atto-source.llvm 26cce66125c88c37ef79cb58e6590766b43ea737'; do
+            read -r name sha <<< "$entry"
+            dst="$RUNNER_TEMP/$name"
+            git init "$dst"
+            git -C "$dst" fetch --depth=1 "https://github.com/atto-lang/$name.git" "$sha"
+            git -C "$dst" checkout --detach FETCH_HEAD
+            test "$(git -C "$dst" rev-parse HEAD)" = "$sha"
+            test -z "$(git -C "$dst" status --porcelain)"
+            git -C "$dst" rev-parse 'HEAD^{tree}'
+          done
+          test "$(git -C "$RUNNER_TEMP/atto-platform-conformance" rev-parse 'HEAD^{tree}')" = 76fe55a8306b46aac5ab0cbf71301dacee560cec
+          test "$(git hash-object "$RUNNER_TEMP/atto-platform-conformance/fixtures/sequence-index-guest-v1/manifest.json")" = 0fa88805ab0d5a84046a2fee1d5dec70e7cb526e
+          test "$(git hash-object "$RUNNER_TEMP/atto-source.llvm/tests/bounded-sequence-guest.mjs")" = c47c840ae62e57a16fde087cbb43856870a9ade6
+          test "$(git hash-object "$RUNNER_TEMP/atto-source.llvm/tests/bounded-sequence-runtime-input.mjs")" = bab6f73921b579e7f1962baffa93d51541490d51
+      - name: Build and execute native LLVM guest artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          clang --version
+          objcopy --version
+          rustup toolchain install 1.85.1 --profile minimal
+          src="$RUNNER_TEMP/atto-source.llvm"
+          fixtures="$RUNNER_TEMP/atto-platform-conformance/fixtures/sequence-index-guest-v1"
+          cargo +1.85.1 build --manifest-path "$src/Cargo.toml" --locked --offline --release --bin atto-llvm --target-dir "$RUNNER_TEMP/llvm-build"
+          compiler="$RUNNER_TEMP/llvm-build/release/atto-llvm"
+          sha256sum "$compiler"
+          node "$src/tests/bounded-sequence-guest.mjs" "$compiler" "$fixtures"
+          node "$src/tests/bounded-sequence-runtime-input.mjs" "$compiler" "$fixtures"
+      - name: Run broad compiler regressions
+        run: cargo +1.85.1 test --manifest-path "$RUNNER_TEMP/atto-source.llvm/Cargo.toml" --locked --offline -- --test-threads=1
+  net:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Pin exact public compiler and fixture trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          for entry in 'atto-platform-conformance 0dcef1def652f976e6b6f910987c828fd1912c73 76fe55a8306b46aac5ab0cbf71301dacee560cec' 'atto-source.net a49fca1a4dbeb254c55a468aedcff8c056b4413e ac6c3946fc22cdefb7f1c7ee2f2454b8776658f7'; do
+            read -r name sha tree <<< "$entry"
+            dst="$RUNNER_TEMP/$name"
+            git init "$dst"
+            git -C "$dst" fetch --depth=1 "https://github.com/atto-lang/$name.git" "$sha"
+            git -C "$dst" checkout --detach FETCH_HEAD
+            test "$(git -C "$dst" rev-parse HEAD)" = "$sha"
+            test "$(git -C "$dst" rev-parse 'HEAD^{tree}')" = "$tree"
+            test -z "$(git -C "$dst" status --porcelain)"
+          done
+          test "$(git hash-object "$RUNNER_TEMP/atto-platform-conformance/fixtures/sequence-index-guest-v1/manifest.json")" = 0fa88805ab0d5a84046a2fee1d5dec70e7cb526e
+      - name: Build CIL compiler and execute NativeAOT guests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/atto-source.net"
+          dotnet --list-sdks
+          dotnet --list-runtimes
+          dotnet build compiler/Atto.Cil.Compiler/Atto.Cil.Compiler.csproj -c Release -o "$RUNNER_TEMP/net-build"
+          compiler="$RUNNER_TEMP/net-build/Atto.Cil.Compiler.dll"
+          sha256sum "$compiler"
+          node tests/bounded-sequence-native.mjs "$compiler" "$RUNNER_TEMP/atto-platform-conformance/fixtures/sequence-index-guest-v1"
