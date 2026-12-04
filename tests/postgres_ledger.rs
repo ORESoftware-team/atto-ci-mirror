@@ -267,7 +267,9 @@ fn durable_reversals() {
         "50"
     );
     assert_eq!(
-        query("SELECT ah_ledger.post(8,1,ARRAY[1,2,3]::bigint[],ARRAY[1,1,1]::bigint[],ARRAY[-170141183460469231731687303715884105728,170141183460469231731687303715884105727,1]::numeric[])"),
+        query(
+            "SELECT ah_ledger.post(8,1,ARRAY[1,2,3]::bigint[],ARRAY[1,1,1]::bigint[],ARRAY[-170141183460469231731687303715884105728,170141183460469231731687303715884105727,1]::numeric[])"
+        ),
         "new"
     );
     assert_eq!(query("SELECT ah_ledger.reverse(8,1,2)"), "overflow");
@@ -276,5 +278,7 @@ fn durable_reversals() {
         "1"
     );
     assert_eq!(query("SELECT count(*) FROM ah_ledger.reversals"), "1");
-    println!("PASS linked compensation, competing reversals, replay, isolation, rollback and overflow");
+    println!(
+        "PASS linked compensation, competing reversals, replay, isolation, rollback and overflow"
+    );
 }
