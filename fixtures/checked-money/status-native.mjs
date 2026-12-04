@@ -55,26 +55,36 @@ try {
         rmSync(ir,{force:true});writeFileSync(input,source);
         ok(compiler,[input,'-o',ir,'--emit-llvm']);assert.ok(existsSync(ir));
         const irText=readFileSync(ir,'utf8');
-        const wrapper=/^define i32 @main\(\) \{\nentry:\n  %answer = call i64 @(atto_func_\d+)\(\)\n  %code = trunc i64 %answer to i32\n  ret i32 %code\n\}/gm;
-        const matches=[...irText.matchAll(wrapper)];assert.equal(matches.length,1);
-        const symbol=matches[0][1],driver=join(dir,'observe.c');
-        writeFileSync(driver,'#include <stdint.h>\n#include <inttypes.h>\n#include <stdio.h>\nextern int64_t '+symbol+'(void);\nint main(void){printf("%" PRId64 "\\n",'+symbol+'());return 0;}\n');
+        // Full-width comparisons run INSIDE the guest. Its only returns are
+        // 0 (pass), 1 (status mismatch), 2 (value mismatch). Preserve emitted
+        // IR and invoke its actual process entry; no internal-symbol linking.
         digest.update(hash(source)).update(hash(irText));
         for(const opt of ['-O0','-O2']){
-            const obj=join(dir,'case.o'),binary=join(dir,'case');
-            rmSync(obj,{force:true});rmSync(binary,{force:true});
-            ok('clang',['-x','ir',opt,'-c',ir,'-o',obj]);
-            ok('objcopy',['--redefine-sym','main=atto_unused_main',obj]);
-            ok('clang',[opt,driver,obj,'-o',binary]);
+            const binary=join(dir,'case');
+            rmSync(binary,{force:true});
+            ok('clang',['-x','ir',opt,ir,'-o',binary]);
             const elf=readFileSync(binary);
             assert.equal(elf.subarray(0,5).toString('hex'),'7f454c4602');
             const r=ok(binary,[]);
-            assert.equal(r.stderr,'');assert.equal(r.stdout,'0\n',opt);
+            assert.equal(r.stderr,'');assert.equal(r.stdout,'',opt);
             digest.update(hash(elf));executions++;
+            console.log(JSON.stringify({program:programs+1,opt,source_sha256:hash(source).toString('hex'),ir_sha256:hash(irText).toString('hex'),elf_sha256:hash(elf).toString('hex'),outcome:'GUEST_PASS'}));
         }
         programs++;
     }
+    // Independently prove the process observer distinguishes both failure codes.
+    for(const code of [1,2]){
+        const input=join(dir,'negative.atto'),ir=join(dir,'negative.ll'),binary=join(dir,'negative');
+        writeFileSync(input,'pub fnc main(): int { return '+code+'; }\n');
+        rmSync(ir,{force:true});ok(compiler,[input,'-o',ir,'--emit-llvm']);
+        for(const opt of ['-O0','-O2']){
+            rmSync(binary,{force:true});ok('clang',['-x','ir',opt,ir,'-o',binary]);
+            const r=spawnSync(binary,[],{encoding:'utf8',timeout:60000});
+            assert.ifError(r.error);assert.equal(r.signal,null);assert.equal(r.status,code);
+            assert.equal(r.stdout,'');assert.equal(r.stderr,'');
+        }
+    }
     assert.deepEqual(census,[121,41,162]);assert.equal(comparisons,648);assert.equal(programs,18);
     assert.equal(executions,36);
-    console.log(JSON.stringify({programs,optimization_modes:2,executions,cases_per_mode:324,assertions_per_mode:comparisons,accepted:census[0],overflow:census[1],currency_mismatch:census[2],source_ir_elf_sha256:digest.digest('hex')}));
+    console.log(JSON.stringify({programs,optimization_modes:2,executions,observer_negative:4,cases_per_mode:324,assertions_per_mode:comparisons,accepted:census[0],overflow:census[1],currency_mismatch:census[2],source_ir_elf_sha256:digest.digest('hex')}));
 } finally {rmSync(dir,{recursive:true,force:true});}
