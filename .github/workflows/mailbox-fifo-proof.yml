@@ -1,0 +1,22 @@
+name: Bounded FIFO conservation proof
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Execute mailbox FIFO and close obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          z3 --version
+          sha256sum proofs/mailbox-fifo.smt2
+          actual=$(z3 -T:30 proofs/mailbox-fifo.smt2)
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n')"
