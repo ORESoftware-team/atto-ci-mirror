@@ -22,3 +22,12 @@ jobs:
           printf '%s\n' "$actual"
           expected=$(printf 'unsat\nunsat\nunsat\nsat\nunsat\nsat\n')
           test "$actual" = "$expected"
+      - name: Replay wide-integer mathematical obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum proofs/wide-integer.smt2
+          actual=$(z3 -T:30 proofs/wide-integer.smt2)
+          printf '%s\n' "$actual"
+          expected=$(printf 'unsat\nsat\nunsat\nunsat\nsat\nunsat\n')
+          test "$actual" = "$expected"
