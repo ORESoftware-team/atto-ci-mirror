@@ -1,0 +1,46 @@
+name: Payment actor message boundaries
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  actor-message-boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ATTO_COMPILER_HEAD: '2ac74249689f1129dc4e9b932a39b21b848d3ab8'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify fixture policy and identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' p; do
+            case "${p,,}" in *.py|*.pyi|*.pyw|*.pyc|*pyproject.toml|*requirements*.txt|*pipfile*|*setup.cfg|*poetry.lock|*uv.lock) exit 1;; esac
+            [[ ! -L "$p" ]] || exit 1
+          done < <(git ls-files -z)
+          git rev-parse HEAD
+          git rev-parse 'HEAD^{tree}'
+          sha256sum src/capture_payment_actor.atto src/effect_reducer.atto ci/effect_oracle.rs ci/payment_snapshot.rs ci/capture-actor-parity.mjs
+          test "$(git hash-object ci/payment_snapshot.rs)" = '643fa7f985e1ad0376fedab5969c51188beb69bf'
+      - name: Build pinned public compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          compiler="$RUNNER_TEMP/atto-compiler"
+          git init "$compiler"
+          git -C "$compiler" remote add origin https://github.com/atto-lang/atto-source.rs.git
+          git -C "$compiler" fetch --depth=1 origin "$ATTO_COMPILER_HEAD"
+          git -C "$compiler" checkout --detach FETCH_HEAD
+          test "$(git -C "$compiler" rev-parse HEAD)" = "$ATTO_COMPILER_HEAD"
+          test -z "$(git -C "$compiler" status --porcelain)"
+          test "$(git -C "$compiler" rev-parse 'HEAD^{tree}')" = '1af03dad888cd661f5f39af68401b222b4b3447e'
+          rustup toolchain install 1.85.1 --profile minimal
+          rustc +1.85.1 --version --verbose
+          cargo +1.85.1 build --manifest-path "$compiler/Cargo.toml" --locked --offline --release --bin attoc --target-dir "$RUNNER_TEMP/atto-build"
+          sha256sum "$RUNNER_TEMP/atto-build/release/attoc"
+      - name: Build actual Rust capture-effect oracle
+        run: rustc +1.85.1 --edition=2024 -D warnings ci/effect_oracle.rs -o "$RUNNER_TEMP/effect-oracle"
+      - name: Execute malformed-mail boundary cases and observed trace negative controls
+        run: node ci/capture-actor-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/effect-oracle" "$RUNNER_TEMP/atto-compiler" --boundary

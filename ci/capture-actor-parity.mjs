@@ -6,7 +6,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-const [compiler,oracle,compilerRoot]=process.argv.slice(2);
+const [compiler,oracle,compilerRoot,mode]=process.argv.slice(2);
+assert.ok(mode===undefined||mode==='--boundary');
+const boundary=mode==='--boundary';
 assert.ok(compiler&&oracle&&compilerRoot);
 const ref=spawnSync(oracle,[],{encoding:'utf8',timeout:30000,maxBuffer:8*1024*1024});
 assert.ifError(ref.error);assert.equal(ref.status,0,ref.stderr);
@@ -53,10 +55,32 @@ try{
     const witness=BigInt(row[0]);
     return {codes,lines:[32n,16n,0n].map(n=>(witness>>n).toString())};
   };
-  for(let i=0;i<rows.length/2;i++){
-    const a=decode(rows[i]),b=decode(rows[rows.length-1-i]);
+  const cases=[];
+  if(boundary){
+    const indexed=new Map(rows.map(row=>{const d=decode(row);return [d.codes.join(','),d];}));
+    const selected=[[1,5,5],[1,4,5],[1,6,1],[3,9,9],[1,13,5],[1,3,5],[1,7,5],[14,1,5]];
+    for(const codes of selected){
+      const valid=indexed.get(codes.join(','));
+      assert.ok(valid);
+      for(const bad of [-2147483647,-1,0,15,2147483647]){
+        for(let position=0;position<=3;position++){
+          const withInvalid={codes:[...valid.codes],lines:[...valid.lines]};
+          withInvalid.codes.splice(position,0,bad);
+          withInvalid.lines.splice(position,0,'-1');
+          cases.push([valid,withInvalid]);
+        }
+      }
+    }
+    assert.equal(cases.length,160);
+  }else{
+    for(let i=0;i<rows.length/2;i++)cases.push([decode(rows[i]),decode(rows[rows.length-1-i])]);
+  }
+  for(const [i,[a,b]] of cases.entries()){
     let program=source+'\npub fnc main(): int {\n    val first = spawn CapturePayment();\n    val second = spawn CapturePayment();\n';
-    for(let j=0;j<3;j++)program+='    first.send('+a.codes[j]+');\n    second.send('+b.codes[j]+');\n';
+    for(let j=0;j<Math.max(a.codes.length,b.codes.length);j++){
+      if(j<a.codes.length)program+='    first.send('+a.codes[j]+');\n';
+      if(j<b.codes.length)program+='    second.send('+b.codes[j]+');\n';
+    }
     program+='    return 0;\n}\n';
     const input=join(dir,'actor.atto'),output=join(dir,'actor.wasm');
     rmSync(output,{force:true});writeFileSync(input,program);
@@ -69,11 +93,23 @@ try{
     assert.equal(actual.value,0n);assert.equal(actual.actors,2);
     assert.equal(actual.stdout,[...a.lines,...b.lines].join('\n')+'\n','pair '+i);
     const verified=verify_actor_trace(trace);
-    assert.deepEqual(verified,{actor_count:2,admitted:6,completed:6});
+    const total=a.codes.length+b.codes.length;
+    assert.deepEqual(verified,{actor_count:2,admitted:total,completed:total});
+    if(boundary){
+      // Mutate only a copy of the observed trace, never the execution host.
+      const missing=structuredClone(trace);
+      const complete=missing.findIndex(e=>e.kind==='receive_complete');
+      assert.ok(complete>=0);missing.splice(complete,1);
+      assert.throws(()=>verify_actor_trace(missing));
+      const wrong=structuredClone(trace);
+      const delivery=wrong.find(e=>e.kind==='receive_start');
+      assert.ok(delivery);delivery.generation++;
+      assert.throws(()=>verify_actor_trace(wrong));
+    }
     actors+=verified.actor_count;deliveries+=verified.completed;modules++;
     digest.update(createHash('sha256').update(program).digest());
     digest.update(createHash('sha256').update(bytes).digest());
   }
-  assert.equal(actors,2744);assert.equal(deliveries,8232);assert.equal(modules,1372);
-  console.log(JSON.stringify({scope:'capture_actor_fifo_reference_host',modules,actors,deliveries,guest_source_and_artifact_digest:digest.digest('hex'),oracle_sha256:createHash('sha256').update(ref.stdout).digest('hex')}));
+  assert.equal(actors,boundary?320:2744);assert.equal(deliveries,boundary?1120:8232);assert.equal(modules,boundary?160:1372);
+  console.log(JSON.stringify({scope:boundary?'capture_actor_invalid_mail_boundaries':'capture_actor_fifo_reference_host',modules,actors,deliveries,invalid_messages:boundary?160:0,trace_negative_controls:boundary?320:0,guest_source_and_artifact_digest:digest.digest('hex'),oracle_sha256:createHash('sha256').update(ref.stdout).digest('hex')}));
 }finally{rmSync(dir,{recursive:true,force:true});rmSync(modulePath,{force:true});}
