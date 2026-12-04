@@ -1,0 +1,34 @@
+name: Checked money Forge diagnostic and native guest parity
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Build exact public Forge compiler
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object fixtures/checked-money/status-forge.mjs)" = "$(git rev-parse HEAD:fixtures/checked-money/status-forge.mjs)"
+          src="$RUNNER_TEMP/forge"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.forge.git 4f8b5a1d1194319933de8321c9e58f6b0cd440c9
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 4f8b5a1d1194319933de8321c9e58f6b0cd440c9
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          c++ --version
+          cmake -S "$src" -B "$RUNNER_TEMP/forge-build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/forge-build" --target forge_scalar -j2
+          sha256sum "$RUNNER_TEMP/forge-build/forge_scalar"
+      - name: Execute identical source inventory without fallback
+        run: |
+          set -euo pipefail
+          node fixtures/checked-money/status-forge.mjs "$RUNNER_TEMP/forge-build/forge_scalar" "$RUNNER_TEMP/forge/include"
