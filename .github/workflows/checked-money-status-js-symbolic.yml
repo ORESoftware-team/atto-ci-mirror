@@ -1,0 +1,29 @@
+name: Checked money actual JavaScript symbolic validation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact pinned JS compiler and prove emitted expressions
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          js="$RUNNER_TEMP/atto-js"
+          git init "$js"
+          git -C "$js" fetch --depth=1 https://github.com/atto-lang/atto-source.js.git ade5a4c023b75a870877b0d2d6cd7f0adf7c5f53
+          git -C "$js" checkout --detach FETCH_HEAD
+          test "$(git -C "$js" rev-parse HEAD)" = ade5a4c023b75a870877b0d2d6cd7f0adf7c5f53
+          test "$(git -C "$js" rev-parse 'HEAD^{tree}')" = 0e0b4c1315057b31c9aa6ccd462333b43995e848
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          node fixtures/checked-money/status-js-symbolic.mjs "$js"
