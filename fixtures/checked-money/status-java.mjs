@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const [cp]=process.argv.slice(2);assert.ok(cp);
-const run=(args)=>{const r=spawnSync('java',['--enable-native-access=ALL-UNNAMED','--sun-misc-unsafe-memory-access=allow','-cp',cp,'dev.oreslang.launcher.OresMain',...args],{encoding:'utf8',timeout:120000,maxBuffer:1024*1024});assert.ifError(r.error);assert.equal(r.signal,null);return r;};
+const run=(args)=>{const r=spawnSync('java',['--enable-native-access=ALL-UNNAMED','--sun-misc-unsafe-memory-access=allow','-cp',cp,'dev.oreslang.launcher.OresMain','--strict-atto-standalone',...args],{encoding:'utf8',timeout:120000,maxBuffer:1024*1024});assert.ifError(r.error);assert.equal(r.signal,null);return r;};
 const ok=(args)=>{const r=run(args);assert.equal(r.status,0,r.stderr);assert.equal(r.stdout,'');return r;};
 const lo=-(1n<<63n),hi=(1n<<63n)-1n;
 const values=[lo,lo+1n,-1000000n,-1n,0n,1n,1000000n,hi-1n,hi];
