@@ -40,3 +40,12 @@ jobs:
           printf '%s\n' "$actual"
           expected=$(printf 'unsat\nunsat\nunsat\nunsat\nsat\nunsat\nsat\nunsat\nunsat\nsat\n')
           test "$actual" = "$expected"
+      - name: Replay funded exchange, ownership, amortization and divisor obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum proofs/funded-exchange-ownership-guard.smt2
+          actual=$(z3 -T:30 proofs/funded-exchange-ownership-guard.smt2)
+          printf '%s\n' "$actual"
+          expected=$(printf 'unsat\nunsat\nsat\nunsat\nsat\nunsat\nsat\nunsat\nunsat\nunsat\nsat\n')
+          test "$actual" = "$expected"
