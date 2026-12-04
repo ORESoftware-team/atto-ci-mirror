@@ -9,7 +9,6 @@ define actor CapturePayment as
     let int captured = 0;
     let int revision = 2;
     let int epoch = 1;
-    let int witness = 0;
 
     // INSERT_EFFECT_METHODS
 
@@ -34,7 +33,7 @@ define actor CapturePayment as
     }
     receive(ActorMail<int> mail): void {
         // Only the closed fixture command vocabulary is admitted.
-        // Invalid codes never touch financial state or the valid-turn witness.
+        // Invalid codes never touch financial state or the payment fields.
         if mail.value < 1 || mail.value > 14 then
             stdio.println(-1);
             return;
@@ -66,8 +65,10 @@ define actor CapturePayment as
         self.captured = next_captured;
         self.revision = next_revision_value;
         self.epoch = next_epoch_value;
-        self.witness = (((self.witness * 16 + decision) * 16 + next_captured) * 16 + next_revision_value) * 16 + next_epoch_value;
-        stdio.println(self.witness);
+        stdio.println(decision);
+        stdio.println(next_captured);
+        stdio.println(next_revision_value);
+        stdio.println(next_epoch_value);
         return;
     }
 end
