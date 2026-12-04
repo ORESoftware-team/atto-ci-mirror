@@ -1,0 +1,32 @@
+name: Checked money bounded Cranelift native object qualification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  cranelift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Build exact public Cranelift compiler
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object fixtures/checked-money/status-cranelift-aot.mjs)" = "$(git rev-parse HEAD:fixtures/checked-money/status-cranelift-aot.mjs)"
+          src="$RUNNER_TEMP/cranelift"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.cranelift.git 3dbbced032bb65b4084d050f056888d35351b859
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 3dbbced032bb65b4084d050f056888d35351b859
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          (cd "$src"; rustc --version; cargo --version; cargo build --locked --release --bin orescranelift --target-dir "$RUNNER_TEMP/cranelift-build")
+          sha256sum "$RUNNER_TEMP/cranelift-build/release/orescranelift"
+      - name: Link and execute emitted objects without JIT
+        run: |
+          set -euo pipefail
+          node fixtures/checked-money/status-cranelift-aot.mjs "$RUNNER_TEMP/cranelift-build/release/orescranelift"
