@@ -1,19 +1,26 @@
-// Simulation fixture: one fixed capture identity and preauthorized 10 minor units.
-// Scalar mail: 1 begin capture 2, 2 conflicting begin capture 3,
-// 3 mark uncertain, 4 confirm capture 2, 5 definitively fail capture 2.
-// This bounded actor does not support arbitrary payment IDs or authenticated receipts.
+// Bounded synthetic actor: one capture operation; amount 2 or 3.
+// 1/2 begin amount 2/3; 3 uncertain; 4/6 confirm 2/3; 5/7 fail 2/3.
+// The actor has a synthetic preauthorization of 10. No financial effects.
 define actor PaymentPilot as
     let int phase = 0;
+    let int amount = 0;
     let int captured = 0;
     let int revision = 2;
 
     receive(ActorMail<int> mail): void {
         let int decision = -7;
-        if mail.value == 1 then
+        let int incoming = 2;
+        if mail.value == 2 || mail.value == 6 || mail.value == 7 then
+            incoming = 3;
+        fi
+        if mail.value == 1 || mail.value == 2 then
             if self.phase == 0 then
+                self.amount = incoming;
                 self.phase = 1;
                 self.revision = self.revision + 1;
                 decision = 1;
+            elif incoming != self.amount then
+                decision = -4;
             elif self.phase == 1 then
                 decision = 2;
             elif self.phase == 2 then
@@ -23,9 +30,6 @@ define actor PaymentPilot as
             else
                 decision = 5;
             fi
-        elif mail.value == 2 then
-            // The fixed fixture only sends conflicting content after admission.
-            decision = -4;
         elif mail.value == 3 then
             if self.phase == 1 then
                 self.phase = 2;
@@ -38,25 +42,21 @@ define actor PaymentPilot as
             elif self.phase == 4 then
                 decision = 5;
             fi
-        elif mail.value == 4 then
-            if self.phase == 1 || self.phase == 2 then
-                self.phase = 3;
-                self.captured = 2;
-                self.revision = self.revision + 1;
-                decision = 4;
-            elif self.phase == 3 then
-                decision = 4;
-            elif self.phase == 4 then
+        elif mail.value == 4 || mail.value == 5 || mail.value == 6 || mail.value == 7 then
+            let int target = 4;
+            if mail.value == 4 || mail.value == 6 then target = 3; fi
+            if self.phase == 0 then
+                decision = -7;
+            elif incoming != self.amount then
                 decision = -4;
-            fi
-        elif mail.value == 5 then
-            if self.phase == 1 || self.phase == 2 then
-                self.phase = 4;
+            elif self.phase == 1 || self.phase == 2 then
+                self.phase = target;
+                if target == 3 then self.captured = self.amount; fi
                 self.revision = self.revision + 1;
-                decision = 5;
-            elif self.phase == 4 then
-                decision = 5;
-            elif self.phase == 3 then
+                decision = target + 1;
+            elif self.phase == target then
+                decision = target + 1;
+            else
                 decision = -4;
             fi
         fi
