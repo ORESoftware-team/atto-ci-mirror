@@ -31,3 +31,12 @@ jobs:
           printf '%s\n' "$actual"
           expected=$(printf 'unsat\nsat\nunsat\nunsat\nsat\nunsat\n')
           test "$actual" = "$expected"
+      - name: Replay liquidity, residual and reserve obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum proofs/liquidity-residual-reserve.smt2
+          actual=$(z3 -T:30 proofs/liquidity-residual-reserve.smt2)
+          printf '%s\n' "$actual"
+          expected=$(printf 'unsat\nunsat\nunsat\nunsat\nsat\nunsat\nsat\nunsat\nunsat\nsat\n')
+          test "$actual" = "$expected"
