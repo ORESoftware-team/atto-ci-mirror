@@ -1,0 +1,62 @@
+; Two-account optimistic commit abstraction, integer version (no wrap).
+; Both accounts share one atomic version and one atomic publication boundary.
+(set-logic QF_LIA)
+(declare-const d Int)
+(declare-const c Int)
+(declare-const sd Int)
+(declare-const sc Int)
+(declare-const v Int)
+(declare-const sv Int)
+(declare-const a Int)
+(declare-const same Bool)
+(define-fun cap () Int 9223372036854775807)
+(assert (and (<= 0 d) (<= d cap) (<= 0 c) (<= c cap)
+             (<= 0 sd) (<= sd cap) (<= 0 sc) (<= sc cap) (<= 0 sv) (<= sv v)))
+; Snapshot coherence is an assumption, not a database implementation theorem.
+(assert (=> (= sv v) (and (= sd d) (= sc c))))
+(define-fun feasible () Bool (and same (> a 0) (<= a sd) (<= a (- cap sc))))
+(define-fun commit () Bool (and (= sv v) feasible))
+(define-fun nd () Int (ite commit (- sd a) d))
+(define-fun nc () Int (ite commit (+ sc a) c))
+(define-fun nv () Int (ite commit (+ v 1) v))
+; No stale commit.
+(push)
+(assert (and (< sv v) commit))
+(check-sat)
+(pop)
+; Equivalent to a sequential transfer at the publication point.
+(push)
+(assert (distinct commit (and (= sv v) same (> a 0) (<= a d) (<= (+ c a) cap))))
+(check-sat)
+(pop)
+; Preserve bounds and sum.
+(push)
+(assert (or (< nd 0) (> nd cap) (< nc 0) (> nc cap) (distinct (+ nd nc) (+ d c))))
+(check-sat)
+(pop)
+; Rejection is unchanged.
+(push)
+(assert (and (not commit) (or (distinct nd d) (distinct nc c) (distinct nv v))))
+(check-sat)
+(pop)
+; Successful commit advances version exactly once and changes both legs.
+(push)
+(assert (and commit (or (distinct nv (+ v 1)) (distinct (- d nd) a) (distinct (- nc c) a))))
+(check-sat)
+(pop)
+; A second attempt using the original snapshot cannot commit after publication.
+(push)
+(assert commit)
+(assert (= sv nv))
+(check-sat)
+(pop)
+; Stale snapshot can be locally feasible, so removing version comparison matters.
+(push)
+(assert (and (< sv v) feasible))
+(check-sat)
+(pop)
+; Publishing only the debit leg violates conservation.
+(push)
+(assert (and commit (distinct (+ nd c) (+ d c))))
+(check-sat)
+(pop)
