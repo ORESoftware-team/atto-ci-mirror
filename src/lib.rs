@@ -147,7 +147,6 @@ mod tests {
     }
 }
 
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ReversalError {
     UnknownOriginal,
@@ -278,10 +277,7 @@ mod reversal_tests {
             l.reverse(1, 2).unwrap();
             for retry in 0..4 {
                 assert_eq!(l.reverse(1, 2), Ok(()));
-                assert_eq!(
-                    l.reverse(1, 3 + retry),
-                    Err(ReversalError::AlreadyReversed)
-                );
+                assert_eq!(l.reverse(1, 3 + retry), Err(ReversalError::AlreadyReversed));
                 assert_eq!(l.balance(1, 1), 0);
                 assert_eq!(l.balance(2, 1), 0);
                 assert_eq!(l.journal.len(), 2);
