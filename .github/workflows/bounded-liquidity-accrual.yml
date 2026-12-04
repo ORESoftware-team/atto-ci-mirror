@@ -1,0 +1,65 @@
+name: Bounded liquidity and accrual compiler parity
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  guest:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [llvm, wasm, js-program, java]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Bind exact synthetic fixture
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object --no-filters fixtures/finance-bounded/liquidity-accrual.mjs)" = "$(git rev-parse HEAD:fixtures/finance-bounded/liquidity-accrual.mjs)"
+      - uses: actions/setup-java@v4
+        if: matrix.profile == 'java'
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build pinned compiler and execute common positive and mutated guests
+        env:
+          PROFILE: ${{ matrix.profile }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/atto-compiler"
+          case "$PROFILE" in
+            llvm) repo=atto-source.llvm; commit=cbf184c92c80da26dfcc33670eb6431c2a208198; tree=8226ce81ec5216b825e49d637cbefb96b804d801 ;;
+            wasm) repo=atto-source.rs; commit=2ac74249689f1129dc4e9b932a39b21b848d3ab8; tree=1af03dad888cd661f5f39af68401b222b4b3447e ;;
+            js-program) repo=atto-source.js; commit=ade5a4c023b75a870877b0d2d6cd7f0adf7c5f53; tree=0e0b4c1315057b31c9aa6ccd462333b43995e848 ;;
+            java) repo=atto-source.java; commit=aff48bd2f5ced78da76c89dd603bcb6fb274c1e4; tree=45b42e7b56323c660507a3af0d13de8376619994 ;;
+            *) exit 1 ;;
+          esac
+          git init "$src"
+          git -C "$src" fetch --depth=1 "https://github.com/atto-lang/$repo.git" "$commit"
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = "$commit"
+          test "$(git -C "$src" rev-parse 'HEAD^{tree}')" = "$tree"
+          printf 'compiler=%s commit=%s tree=%s\n' "$repo" "$commit" "$tree"
+          case "$PROFILE" in
+            llvm|wasm)
+              rustup toolchain install 1.85.1 --profile minimal
+              if [[ "$PROFILE" == llvm ]]; then bin=atto-llvm; clang --version; else bin=attoc; fi
+              cargo +1.85.1 build --manifest-path "$src/Cargo.toml" --locked --offline --release --bin "$bin" --target-dir "$RUNNER_TEMP/atto-build"
+              tool="$RUNNER_TEMP/atto-build/release/$bin"
+              sha256sum "$tool"
+              ;;
+            js-program) tool="$src" ;;
+            java)
+              java -version
+              (cd "$src"; mvn -B -q -DskipTests compile dependency:build-classpath -Dmdep.outputFile=target/atto-classpath)
+              tool="$src/target/classes:$(cat "$src/target/atto-classpath")"
+              ;;
+          esac
+          node fixtures/finance-bounded/liquidity-accrual.mjs "$PROFILE" "$tool"
