@@ -70,3 +70,9 @@ jobs:
         run: node ci/multi-effect-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/multi-effect-oracle"
       - name: Execute actual payment actor mailbox histories
         run: node ci/capture-actor-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/effect-oracle" "$RUNNER_TEMP/atto-compiler"
+      - name: Build independent bounded actor-history reference
+        run: |
+          sha256sum ci/actor_history_oracle.rs ci/actor_history_parity.mjs
+          rustc +1.85.1 --edition=2024 -D warnings ci/actor_history_oracle.rs -o "$RUNNER_TEMP/actor-history-oracle"
+      - name: Execute all 343 three-message actor histories
+        run: node ci/actor_history_parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/actor-history-oracle"
