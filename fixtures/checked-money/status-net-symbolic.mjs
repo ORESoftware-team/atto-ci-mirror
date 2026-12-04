@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 const [compiler,reader]=process.argv.slice(2).map(resolvePath=>resolve(resolvePath));assert.ok(compiler&&reader);
 const hash=x=>createHash('sha256').update(x).digest('hex');
-const run=(cmd,args,input)=>{const r=spawnSync(cmd,args,{input,encoding:'utf8',timeout:120000,maxBuffer:4*1024*1024});assert.ifError(r.error);assert.equal(r.signal,null);assert.equal(r.status,0,r.stderr+r.stdout);return r.stdout;};
+const run=(cmd,args,input)=>{const r=spawnSync(cmd,args,{input,encoding:'utf8',timeout:120000,maxBuffer:4*1024*1024});assert.ifError(r.error);assert.equal(r.signal,null,cmd+' '+args[0]+' '+r.stderr+' '+r.stdout);assert.equal(r.status,0,r.stderr+r.stdout);return r.stdout;};
 const bv=(x,w)=>'(_ bv'+BigInt.asUintN(w,BigInt(x))+' '+w+')';
 const eq=(a,b)=>'(= '+a+' '+b+')',not=x=>'(not '+x+')';
 const and=xs=>xs.length?'(and '+xs.join(' ')+')':'true',or=xs=>xs.length?'(or '+xs.join(' ')+')':'false';
