@@ -93,7 +93,7 @@ try{
     actors++;deliveries+=length;
     digest.update(createHash('sha256').update(program).digest());digest.update(createHash('sha256').update(bytes).digest());
   }
-  assert.equal(actors,32);assert.equal(capacity,32);assert.equal(invalid,32);
-  assert.equal(deliveries,32*91);
+  assert.equal(actors,32);assert.equal(capacity,64);assert.equal(invalid,288);
+  assert.equal(deliveries,32*139);
   console.log(JSON.stringify({scope:'bounded_eight_identity_actor',actors,deliveries,capacity_rejections:capacity,invalid_identity_rejections:invalid,guest_source_and_artifact_digest:digest.digest('hex'),oracle_sha256:createHash('sha256').update(ref.stdout).digest('hex')}));
 }finally{rmSync(dir,{recursive:true,force:true});rmSync(modulePath,{force:true});}

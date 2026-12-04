@@ -33,6 +33,7 @@ fn code(r: Result<Outcome, Error>) -> i128 {
         Err(Error::InvalidAmount) => 11,
         Err(Error::UnknownEffect) => 12,
         Err(Error::InvalidState) => 14,
+        Err(Error::InvalidIdentity) => 16,
         other => panic!("outside bounded profile: {other:?}"),
     }
 }
@@ -56,6 +57,15 @@ fn run(ids: &[i128; 8], fail_last: bool) {
         actions.push((1,2,id,kind,amount)); // stale writer
     }
     actions.extend([(1,0,999,2,1),(3,0,999,2,1),(1,1,999,2,1),(1,0,0,2,1)]);
+    // Exhaustive 4 x 4 x 3 context/operation/identity-class matrix at capacity.
+    // The first admitted authorization remains a confirmed record.
+    for mode in 0..4 {
+        for op in 1..=4 {
+            for id in [0, 1001, ids[0]] {
+                actions.push((op,mode,id,1,10));
+            }
+        }
+    }
     for (&id,&(kind,amount)) in ids.iter().zip(plan.iter()) {
         actions.push((1,0,id,kind,amount)); // replay after capacity exhausted
     }
@@ -70,9 +80,7 @@ fn run(ids: &[i128; 8], fail_last: bool) {
         if mode==3 {ctx.revision=if ctx.revision==0 {1}else{ctx.revision-1};}
         let result=if op==5 {
             p.reactivate().unwrap();13
-        } else if mode==0 && id==0 {
-            16
-        } else if op==1 && mode==0 && known.len()==8 && !known.contains(&id) {
+        } else if op==1 && mode==0 && id>0 && known.len()==8 && !known.contains(&id) {
             // Explicit bounded adapter policy: never evict recorded identities.
             15
         } else {
@@ -98,10 +106,10 @@ fn run(ids: &[i128; 8], fail_last: bool) {
     }
     assert_eq!(known.len(),8);
     assert_eq!(counts[1],8);
-    assert_eq!(counts[15],1);
-    assert_eq!(counts[16],1);
+    assert_eq!(counts[15],2);
+    assert_eq!(counts[16],9);
     assert_eq!(counts[10],7);
-    assert_eq!(counts[9],8);
+    assert_eq!(counts[9],10);
     assert_eq!(p.amounts().captured,5);
     assert_eq!(p.amounts().refunded,if fail_last {1}else{2});
     print!("{}",actions.len());

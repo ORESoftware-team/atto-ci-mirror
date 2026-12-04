@@ -1,0 +1,24 @@
+name: Payment identity retention formal model
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  identity-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Record exact source identities
+        run: |
+          git rev-parse HEAD
+          git rev-parse 'HEAD^{tree}'
+          sha256sum formal/identity-retention.smt2 ci/verify-identity-retention.sh
+      - name: Install solver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          dpkg-query -W z3
+      - name: Execute formal obligations and negative controls
+        run: bash ci/verify-identity-retention.sh
