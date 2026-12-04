@@ -129,6 +129,7 @@ fn durable_postings_preserve_order_conservation_and_atomicity() {
     );
     differential_history();
     durable_reversals();
+    funded_exchanges();
 }
 
 fn differential_history() {
@@ -280,5 +281,102 @@ fn durable_reversals() {
     assert_eq!(query("SELECT count(*) FROM ah_ledger.reversals"), "1");
     println!(
         "PASS linked compensation, competing reversals, replay, isolation, rollback and overflow"
+    );
+}
+
+fn funded_exchanges() {
+    let migration = Command::new("psql")
+        .args([
+            "-X",
+            "-q",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-f",
+            "migrations/0003_funded_exchange.sql",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        migration.status.success(),
+        "{}",
+        String::from_utf8_lossy(&migration.stderr)
+    );
+    query("INSERT INTO ah_ledger.books VALUES (9),(10)");
+    for entity in [9, 10] {
+        assert_eq!(
+            query(&format!(
+                "SELECT ah_ledger.post({entity},1,ARRAY[1,3,2,3]::bigint[],ARRAY[1,1,2,2]::bigint[],ARRAY[100,-100,100,-100]::numeric[])"
+            )),
+            "new"
+        );
+    }
+    let first = "SELECT ah_ledger.exchange(9,2,1,2,1,2,60,70)";
+    assert_eq!(
+        query("SELECT ah_ledger.exchange(9,2,1,2,1,1,60,70)"),
+        "invalid"
+    );
+    assert_eq!(query(&format!("BEGIN; {first}; ROLLBACK;")), "new");
+    assert_eq!(query("SELECT count(*) FROM ah_ledger.exchanges"), "0");
+    let a = thread::spawn(|| query(first));
+    let b = thread::spawn(|| query("SELECT ah_ledger.exchange(9,3,1,2,1,2,60,70)"));
+    let mut outcomes = [a.join().unwrap(), b.join().unwrap()];
+    outcomes.sort();
+    assert_eq!(outcomes, ["insufficient_funds", "new"]);
+    let winner = query("SELECT operation FROM ah_ledger.exchanges WHERE entity=9");
+    assert_eq!(
+        query(&format!(
+            "SELECT ah_ledger.exchange(9,{winner},1,2,1,2,60,70)"
+        )),
+        "replay"
+    );
+    assert_eq!(
+        query(&format!(
+            "SELECT ah_ledger.exchange(9,{winner},1,2,1,2,61,70)"
+        )),
+        "conflict"
+    );
+    assert_eq!(
+        query("SELECT minor FROM ah_ledger.balances WHERE entity=9 AND account=1 AND asset=1"),
+        "40"
+    );
+    assert_eq!(
+        query("SELECT minor FROM ah_ledger.balances WHERE entity=9 AND account=2 AND asset=2"),
+        "30"
+    );
+    assert_eq!(
+        query("SELECT minor FROM ah_ledger.balances WHERE entity=9 AND account=1 AND asset=2"),
+        "70"
+    );
+    assert_eq!(
+        query("SELECT minor FROM ah_ledger.balances WHERE entity=9 AND account=2 AND asset=1"),
+        "60"
+    );
+    assert_eq!(
+        query("SELECT minor FROM ah_ledger.balances WHERE entity=10 AND account=1 AND asset=1"),
+        "100"
+    );
+    assert_eq!(
+        query("SELECT count(*) FROM ah_ledger.journal WHERE entity=9"),
+        "2"
+    );
+    assert_eq!(
+        query(
+            "SELECT count(*) FROM (SELECT entity,asset FROM ah_ledger.balances GROUP BY entity,asset HAVING sum(minor) <> 0) broken"
+        ),
+        "0"
+    );
+    // A generic posting cannot acquire an exchange receipt by reusing its ID.
+    assert_eq!(
+        query(
+            "SELECT ah_ledger.post(10,2,ARRAY[1,2,2,1]::bigint[],ARRAY[1,1,2,2]::bigint[],ARRAY[-1,1,-1,1]::numeric[])"
+        ),
+        "new"
+    );
+    assert_eq!(
+        query("SELECT ah_ledger.exchange(10,2,1,2,1,2,1,1)"),
+        "conflict"
+    );
+    println!(
+        "PASS funded exchange concurrent spend, exact replay, conflict, rollback, isolation and conservation"
     );
 }
