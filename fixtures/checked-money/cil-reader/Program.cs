@@ -19,5 +19,11 @@ var signature=md.GetBlobBytes(method.Signature);
 // DEFAULT, four params, i8 return, four i8 parameters.
 if(!signature.SequenceEqual(new byte[]{0,4,10,10,10,10,10})) throw new InvalidDataException("unexpected signature "+Convert.ToHexString(signature));
 var body=pe.GetMethodBody(method.RelativeVirtualAddress);
-if(body.ExceptionRegions.Length!=0 || !body.LocalSignature.IsNil) throw new InvalidDataException("unsupported EH or locals");
+if(body.ExceptionRegions.Length!=0) throw new InvalidDataException("unsupported EH");
+if(!body.LocalSignature.IsNil){
+    var locals=md.GetBlobBytes(md.GetStandaloneSignature(body.LocalSignature).Signature);
+    // Exact compiler-reserved 21 i64 slots; interpreter still rejects every
+    // local access opcode, so their initial values cannot affect the proof.
+    if(!locals.SequenceEqual(new byte[]{7,21}.Concat(Enumerable.Repeat((byte)10,21)))) throw new InvalidDataException("unexpected local signature "+Convert.ToHexString(locals));
+}
 Console.WriteLine(JsonSerializer.Serialize(new {il=Convert.ToHexString(body.GetILBytes()!),maxStack=body.MaxStack,signature=Convert.ToHexString(signature)}));
