@@ -1,0 +1,53 @@
+name: Minimal checked-money frontend characterization
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  cranelift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Build exact public compiler and characterize admission
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          src="$RUNNER_TEMP/cranelift"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.cranelift.git 97577b46f59c455c494306c183711826190f801c
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 97577b46f59c455c494306c183711826190f801c
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          (cd "$src"; rustc --version; cargo build --locked --release --bin orescranelift --target-dir "$RUNNER_TEMP/cranelift-build")
+          node fixtures/checked-money/minimal-frontends.mjs cranelift "$RUNNER_TEMP/cranelift-build/release/orescranelift"
+  net:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build exact public compiler and characterize admission
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          src="$RUNNER_TEMP/net"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.net.git eb05eeef6b84dfb7c876774bd7d091178a680840
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = eb05eeef6b84dfb7c876774bd7d091178a680840
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          dotnet --info
+          dotnet build "$src/compiler/Atto.Cil.Compiler/Atto.Cil.Compiler.csproj" -c Release -o "$RUNNER_TEMP/net-build"
+          node fixtures/checked-money/minimal-frontends.mjs net "$RUNNER_TEMP/net-build/Atto.Cil.Compiler.dll"
