@@ -1,0 +1,44 @@
+name: Guarded quotient finance candidate parity
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [llvm, wasm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Build exact public compiler candidates and execute unchanged finance guests
+        shell: bash
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/atto-compiler"
+          case "$PROFILE" in
+            llvm) repo=atto-source.llvm; commit=44459f1107ccde3ae163c4b495d9f74401d460de; tree=1c96f5c68c8c0d428f95ba729ecba48de2c7f105; bin=atto-llvm ;;
+            wasm) repo=atto-source.rs; commit=3bc6669d0d072cc8ac9ac91aefd4a16e68ecf48d; tree=38fbe8a5a2e2d6d0a708ecbe7889734af793c7ed; bin=attoc ;;
+            *) exit 1 ;;
+          esac
+          git init "$src"
+          git -C "$src" fetch --depth=1 "https://github.com/atto-lang/$repo.git" "$commit"
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = "$commit"
+          test "$(git -C "$src" rev-parse 'HEAD^{tree}')" = "$tree"
+          for f in fixtures/finance-bounded/{liquidity-accrual,guarded-quotient}.mjs; do
+            test "$(git hash-object --no-filters "$f")" = "$(git rev-parse "HEAD:$f")"
+          done
+          rustup toolchain install 1.85.1 --profile minimal
+          cargo +1.85.1 test --manifest-path "$src/Cargo.toml" --locked --offline --test terminal_positive_divisor --target-dir "$RUNNER_TEMP/atto-build"
+          cargo +1.85.1 build --manifest-path "$src/Cargo.toml" --locked --offline --release --bin "$bin" --target-dir "$RUNNER_TEMP/atto-build"
+          tool="$RUNNER_TEMP/atto-build/release/$bin"
+          sha256sum "$tool"
+          node fixtures/finance-bounded/guarded-quotient.mjs "$PROFILE" "$tool"
+          node fixtures/finance-bounded/liquidity-accrual.mjs "$PROFILE" "$tool"
