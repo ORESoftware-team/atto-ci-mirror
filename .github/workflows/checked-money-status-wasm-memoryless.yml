@@ -1,0 +1,33 @@
+name: Checked money memoryless Wasm artifact qualification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  memoryless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact harness
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object --no-filters fixtures/checked-money/status-wasm-memoryless.mjs)" = "$(git rev-parse HEAD:fixtures/checked-money/status-wasm-memoryless.mjs)"
+      - name: Build pinned Rust compiler
+        run: |
+          set -euo pipefail
+          rs="$RUNNER_TEMP/atto-rs"
+          git init "$rs"
+          git -C "$rs" fetch --depth=1 https://github.com/atto-lang/atto-source.rs.git 2ac74249689f1129dc4e9b932a39b21b848d3ab8
+          git -C "$rs" checkout --detach FETCH_HEAD
+          test "$(git -C "$rs" rev-parse HEAD)" = 2ac74249689f1129dc4e9b932a39b21b848d3ab8
+          test "$(git -C "$rs" rev-parse 'HEAD^{tree}')" = 1af03dad888cd661f5f39af68401b222b4b3447e
+          rustup toolchain install 1.85.1 --profile minimal
+          cargo +1.85.1 build --manifest-path "$rs/Cargo.toml" --locked --offline --release --bin attoc --target-dir "$RUNNER_TEMP/atto-build"
+          sha256sum "$RUNNER_TEMP/atto-build/release/attoc"
+          node fixtures/checked-money/status-wasm-memoryless.mjs "$RUNNER_TEMP/atto-build/release/attoc"
