@@ -128,6 +128,7 @@ fn durable_postings_preserve_order_conservation_and_atomicity() {
         "5"
     );
     differential_history();
+    durable_reversals();
 }
 
 fn differential_history() {
@@ -200,4 +201,84 @@ fn differential_history() {
     assert_eq!(comparisons, 28);
     assert_eq!(committed.len(), 12);
     println!("PASS 28 Rust/PostgreSQL decisions, 336 balance comparisons, 28 journal counts");
+}
+
+fn durable_reversals() {
+    let migration = Command::new("psql")
+        .args([
+            "-X",
+            "-q",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-f",
+            "migrations/0002_linked_reversals.sql",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        migration.status.success(),
+        "{}",
+        String::from_utf8_lossy(&migration.stderr)
+    );
+    query("INSERT INTO ah_ledger.books VALUES (6),(7),(8)");
+    for entity in [6, 7] {
+        assert_eq!(
+            query(&format!(
+                "SELECT ah_ledger.post({entity},1,ARRAY[1,2]::bigint[],ARRAY[1,1]::bigint[],ARRAY[50,-50]::numeric[])"
+            )),
+            "new"
+        );
+    }
+    assert_eq!(query("SELECT ah_ledger.reverse(8,1,2)"), "unknown_original");
+    assert_eq!(query("SELECT ah_ledger.reverse(6,1,1)"), "conflict");
+    assert_eq!(
+        query("BEGIN; SELECT ah_ledger.reverse(6,1,2); ROLLBACK;"),
+        "new"
+    );
+    assert_eq!(query("SELECT count(*) FROM ah_ledger.reversals"), "0");
+    assert_eq!(
+        query("SELECT minor FROM ah_ledger.balances WHERE entity=6 AND account=1 AND asset=1"),
+        "50"
+    );
+    let a = thread::spawn(|| query("SELECT ah_ledger.reverse(6,1,2)"));
+    let b = thread::spawn(|| query("SELECT ah_ledger.reverse(6,1,3)"));
+    let mut outcomes = [a.join().unwrap(), b.join().unwrap()];
+    outcomes.sort();
+    assert_eq!(outcomes, ["already_reversed", "new"]);
+    let winner = query("SELECT reversal FROM ah_ledger.reversals WHERE entity=6 AND original=1");
+    assert_eq!(
+        query(&format!("SELECT ah_ledger.reverse(6,1,{winner})")),
+        "replay"
+    );
+    assert_eq!(
+        query(&format!("SELECT ah_ledger.reverse(6,{winner},4)")),
+        "reversal_of_reversal"
+    );
+    assert_eq!(
+        query("SELECT count(*) FROM ah_ledger.journal WHERE entity=6"),
+        "2"
+    );
+    assert_eq!(
+        query("SELECT count(*) FROM ah_ledger.balances WHERE entity=6 AND minor<>0"),
+        "0"
+    );
+    assert_eq!(
+        query("SELECT minor FROM ah_ledger.balances WHERE entity=7 AND account=1 AND asset=1"),
+        "50"
+    );
+    assert_eq!(
+        query(
+            "SELECT ah_ledger.post(8,1,ARRAY[1,2,3]::bigint[],ARRAY[1,1,1]::bigint[],ARRAY[-170141183460469231731687303715884105728,170141183460469231731687303715884105727,1]::numeric[])"
+        ),
+        "new"
+    );
+    assert_eq!(query("SELECT ah_ledger.reverse(8,1,2)"), "overflow");
+    assert_eq!(
+        query("SELECT count(*) FROM ah_ledger.journal WHERE entity=8"),
+        "1"
+    );
+    assert_eq!(query("SELECT count(*) FROM ah_ledger.reversals"), "1");
+    println!(
+        "PASS linked compensation, competing reversals, replay, isolation, rollback and overflow"
+    );
 }
