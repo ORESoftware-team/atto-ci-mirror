@@ -1,0 +1,40 @@
+name: Checked money composed CIL symbolic validation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  net:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build exact public direct CIL compiler
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object fixtures/checked-money/status-net-composed.mjs)" = "$(git rev-parse HEAD:fixtures/checked-money/status-net-composed.mjs)"
+          src="$RUNNER_TEMP/net"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.net.git 13f3c84b699792b923bfb8ad69177f1e43ea052e
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 13f3c84b699792b923bfb8ad69177f1e43ea052e
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          dotnet --info
+          dotnet build "$src/compiler/Atto.Cil.Compiler/Atto.Cil.Compiler.csproj" -c Release -o "$RUNNER_TEMP/net-build"
+          sha256sum "$RUNNER_TEMP/net-build/Atto.Cil.Compiler.dll"
+      - name: Extract actual method IL without loading and prove semantics
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          dotnet build fixtures/checked-money/cil-composed-reader/Reader.csproj -c Release -o "$RUNNER_TEMP/cil-reader"
+          node fixtures/checked-money/status-net-composed.mjs "$RUNNER_TEMP/net-build/Atto.Cil.Compiler.dll" "$RUNNER_TEMP/cil-reader/Reader.dll"
