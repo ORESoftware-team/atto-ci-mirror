@@ -1,0 +1,8 @@
+// expect-error: E_ISOLATION
+declare actor Payment;
+mtd (Payment self) reconcile(): void {}
+pub fnc main(): int {
+    val p = spawn Payment();
+    p.reconcile();
+    return 0;
+}

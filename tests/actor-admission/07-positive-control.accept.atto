@@ -1,0 +1,15 @@
+define actor Payment as
+    val int entity = 1;
+    let int captured = 0;
+    receive(ActorMail<int> mail): void {
+        self.captured = self.captured + mail.value;
+        stdio.println(self.captured);
+        return;
+    }
+end
+pub fnc main(): int {
+    val p = spawn Payment();
+    p.send(3);
+    p.send(4);
+    return 0;
+}
