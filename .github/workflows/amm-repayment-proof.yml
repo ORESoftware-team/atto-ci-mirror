@@ -1,0 +1,24 @@
+name: AMM and repayment proof
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Z3
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Replay obligations and mutation controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          z3 --version
+          sha256sum proofs/amm-repayment.smt2
+          actual=$(z3 -T:30 proofs/amm-repayment.smt2)
+          printf '%s\n' "$actual"
+          expected=$(printf 'unsat\nunsat\nunsat\nsat\nunsat\nsat\n')
+          test "$actual" = "$expected"
