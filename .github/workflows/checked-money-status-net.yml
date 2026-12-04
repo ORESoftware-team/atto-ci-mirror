@@ -1,0 +1,35 @@
+name: Checked money .NET production CIL parity
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  net:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build pinned public production compiler
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object fixtures/checked-money/status-net.mjs)" = "$(git rev-parse HEAD:fixtures/checked-money/status-net.mjs)"
+          src="$RUNNER_TEMP/net"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.net.git 02363fa0c0199b873624f0f634693164ece4ae94
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 02363fa0c0199b873624f0f634693164ece4ae94
+          git -C "$src" rev-parse 'HEAD^{tree}'
+          dotnet --info
+          dotnet build "$src/compiler/Ores.Net.Compiler" -c Release
+      - name: Execute unchanged guests through production CIL and CoreCLR
+        run: |
+          set -euo pipefail
+          node fixtures/checked-money/status-net.mjs "$RUNNER_TEMP/net"
