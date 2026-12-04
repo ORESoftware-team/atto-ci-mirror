@@ -68,3 +68,5 @@ jobs:
         run: rustc +1.85.1 --edition=2024 -D warnings ci/multi_effect_oracle.rs -o "$RUNNER_TEMP/multi-effect-oracle"
       - name: Execute 14780 compiled multi-kind histories
         run: node ci/multi-effect-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/multi-effect-oracle"
+      - name: Execute actual payment actor mailbox histories
+        run: node ci/capture-actor-parity.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$RUNNER_TEMP/effect-oracle" "$RUNNER_TEMP/atto-compiler"
