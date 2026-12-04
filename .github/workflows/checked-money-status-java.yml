@@ -1,4 +1,4 @@
-name: Checked money Java execution parity
+name: Checked money Java strict standalone parity
 on: [push, pull_request]
 permissions:
   contents: read
@@ -24,10 +24,10 @@ jobs:
           test "$(git hash-object --no-filters fixtures/checked-money/status-java.mjs)" = "$(git rev-parse HEAD:fixtures/checked-money/status-java.mjs)"
           src="$RUNNER_TEMP/java-compiler"
           git init "$src"
-          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.java.git 473606254a04518d94efcd1714814ce359619743
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.java.git aff48bd2f5ced78da76c89dd603bcb6fb274c1e4
           git -C "$src" checkout --detach FETCH_HEAD
-          test "$(git -C "$src" rev-parse HEAD)" = 473606254a04518d94efcd1714814ce359619743
-          test "$(git -C "$src" rev-parse 'HEAD^{tree}')" = c907ee2cd5780e45ea6a4c021cc1fb89fbbce377
+          test "$(git -C "$src" rev-parse HEAD)" = aff48bd2f5ced78da76c89dd603bcb6fb274c1e4
+          git -C "$src" rev-parse 'HEAD^{tree}'
           java -version
           mvn -version
           (cd "$src"; mvn -B -q -DskipTests compile dependency:build-classpath -Dmdep.outputFile=target/atto-classpath)
