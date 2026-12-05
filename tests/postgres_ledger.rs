@@ -132,6 +132,7 @@ fn durable_postings_preserve_order_conservation_and_atomicity() {
     funded_exchanges();
     pool_swaps();
     durable_liquidity();
+    reserved_pool_writes();
 }
 
 fn differential_history() {
@@ -595,5 +596,81 @@ fn durable_liquidity() {
     );
     println!(
         "PASS durable liquidity: owner bounds, exact replay, concurrent mint, rollback and share conservation"
+    );
+}
+
+fn reserved_pool_writes() {
+    let migration = Command::new("psql")
+        .args([
+            "-X",
+            "-q",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-f",
+            "migrations/0006_reserved_pool.sql",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        migration.status.success(),
+        "{}",
+        String::from_utf8_lossy(&migration.stderr)
+    );
+    assert_eq!(
+        query(
+            "SELECT ah_ledger.post(13,20,ARRAY[2,1]::bigint[],ARRAY[1,1]::bigint[],ARRAY[-1,1]::numeric[])"
+        ),
+        "reserved_pool"
+    );
+    assert_eq!(
+        query("SELECT ah_ledger.exchange(13,20,1,2,1,2,1,1)"),
+        "reserved_pool"
+    );
+    assert_eq!(query("SELECT ah_ledger.reverse(13,4,20)"), "reserved_pool");
+    assert_eq!(query("SELECT ah_ledger.reverse(13,1,20)"), "reserved_pool");
+    assert_eq!(
+        query("SELECT count(*) FROM ah_ledger.journal WHERE entity=13 AND operation=20"),
+        "0"
+    );
+    assert_eq!(
+        query("SELECT ah_ledger.liquidity(13,20,2,1,true,100,2,100,200,1000,2000,1000)"),
+        "new"
+    );
+    assert_eq!(
+        query("SELECT ah_ledger.pool_swap(13,21,2,1,3,1,1,0,1100,2200)"),
+        "dust"
+    );
+    assert_eq!(
+        query(
+            "SELECT ah_ledger.post(13,21,ARRAY[1,3]::bigint[],ARRAY[1,1]::bigint[],ARRAY[10,-10]::numeric[])"
+        ),
+        "new"
+    );
+    assert_eq!(
+        query("SELECT ah_ledger.pool_swap(13,22,2,1,3,1,10,0,1100,2200)"),
+        "new"
+    );
+    assert_eq!(query("SELECT ah_ledger.reverse(13,22,23)"), "reserved_pool");
+    assert_eq!(query("SELECT ah_ledger.reverse(13,21,23)"), "new");
+    assert_eq!(
+        query("SELECT version FROM ah_ledger.pools WHERE entity=13"),
+        "4"
+    );
+    assert_eq!(
+        query("SELECT supply FROM ah_ledger.pool_share_supply WHERE entity=13"),
+        "1100"
+    );
+    assert_eq!(
+        query("SELECT sum(shares) FROM ah_ledger.pool_share_owners WHERE entity=13"),
+        "1100"
+    );
+    assert_eq!(
+        query(
+            "SELECT count(*) FROM (SELECT entity,asset FROM ah_ledger.balances GROUP BY entity,asset HAVING sum(minor)<>0) broken"
+        ),
+        "0"
+    );
+    println!(
+        "PASS reserved pool: generic posting, exchange and reversal denied; pool-aware and ordinary operations preserved"
     );
 }
