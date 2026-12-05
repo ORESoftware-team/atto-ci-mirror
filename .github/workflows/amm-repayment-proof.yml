@@ -67,3 +67,12 @@ jobs:
           printf '%s\n' "$actual"
           expected=$(printf 'unsat\nsat\nunsat\nsat\nunsat\nsat\nunsat\nsat\n')
           test "$actual" = "$expected"
+      - name: Replay decimal, payment replay and checkpoint obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum proofs/decimal-replay-checkpoint.smt2
+          actual=$(z3 -T:30 proofs/decimal-replay-checkpoint.smt2)
+          printf '%s\n' "$actual"
+          expected=$(printf 'unsat\nsat\nunsat\nunsat\nsat\nunsat\nunsat\nsat\nunsat\nsat\n')
+          test "$actual" = "$expected"
