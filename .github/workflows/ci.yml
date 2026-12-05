@@ -55,3 +55,7 @@ jobs:
       - run: rustup toolchain install 1.85.1 --profile minimal
       - name: Execute PostgreSQL ledger integration test
         run: cargo +1.85.1 test --locked --test postgres_ledger -- --ignored --nocapture
+      - name: Kill and restart disposable PostgreSQL service
+        env:
+          TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash tests/postgres_crash.sh

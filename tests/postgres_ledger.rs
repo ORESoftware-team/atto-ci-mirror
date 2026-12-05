@@ -133,6 +133,7 @@ fn durable_postings_preserve_order_conservation_and_atomicity() {
     pool_swaps();
     durable_liquidity();
     reserved_pool_writes();
+    scoped_pool_clients();
 }
 
 fn differential_history() {
@@ -672,5 +673,76 @@ fn reserved_pool_writes() {
     );
     println!(
         "PASS reserved pool: generic posting, exchange and reversal denied; pool-aware and ordinary operations preserved"
+    );
+}
+
+fn scoped_pool_clients() {
+    let migration = Command::new("psql")
+        .args([
+            "-X",
+            "-q",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-f",
+            "migrations/0007_pool_capabilities.sql",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        migration.status.success(),
+        "{}",
+        String::from_utf8_lossy(&migration.stderr)
+    );
+    query(
+        "CREATE ROLE ah_synthetic_alice NOLOGIN; CREATE ROLE ah_synthetic_bob NOLOGIN; GRANT ah_pool_client TO ah_synthetic_alice,ah_synthetic_bob",
+    );
+    query("INSERT INTO ah_ledger.pool_capabilities VALUES ('ah_synthetic_alice',14,2,1)");
+    let mint = "SELECT ah_ledger.client_liquidity(14,30,2,1,true,100,0,100,200,1000,2000,1000)";
+    assert_eq!(
+        query(&format!(
+            "SET SESSION AUTHORIZATION ah_synthetic_bob; {mint}; RESET SESSION AUTHORIZATION"
+        )),
+        "denied"
+    );
+    assert_eq!(
+        query(
+            "SET SESSION AUTHORIZATION ah_synthetic_alice; SELECT ah_ledger.client_liquidity(13,30,2,1,true,100,0,100,200,1000,2000,1000); RESET SESSION AUTHORIZATION"
+        ),
+        "denied"
+    );
+    assert_eq!(
+        query(
+            "SET SESSION AUTHORIZATION ah_synthetic_alice; SELECT ah_ledger.client_liquidity(14,30,2,4,false,1,0,0,0,1000,2000,1000); RESET SESSION AUTHORIZATION"
+        ),
+        "denied"
+    );
+    assert_eq!(
+        query(&format!(
+            "SET SESSION AUTHORIZATION ah_synthetic_alice; {mint}; RESET SESSION AUTHORIZATION"
+        )),
+        "new"
+    );
+    assert_eq!(
+        query(&format!(
+            "SET SESSION AUTHORIZATION ah_synthetic_alice; {mint}; RESET SESSION AUTHORIZATION"
+        )),
+        "replay"
+    );
+    query(
+        "SET SESSION AUTHORIZATION ah_synthetic_alice; DO $probe$ BEGIN BEGIN PERFORM ah_ledger.post_internal(14,31,ARRAY[2,1]::bigint[],ARRAY[1,1]::bigint[],ARRAY[-1,1]::numeric[]); RAISE EXCEPTION 'internal call allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; BEGIN UPDATE ah_ledger.pool_share_supply SET supply=1; RAISE EXCEPTION 'table write allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; END $probe$; RESET SESSION AUTHORIZATION",
+    );
+    query("DELETE FROM ah_ledger.pool_capabilities WHERE login_name='ah_synthetic_alice'");
+    assert_eq!(
+        query(&format!(
+            "SET SESSION AUTHORIZATION ah_synthetic_alice; {mint}; RESET SESSION AUTHORIZATION"
+        )),
+        "denied"
+    );
+    assert_eq!(
+        query("SELECT supply FROM ah_ledger.pool_share_supply WHERE entity=14"),
+        "1100"
+    );
+    println!(
+        "PASS scoped pool client: authenticated login binding, cross-account/entity denial, internal/table denial, replay and revocation"
     );
 }
