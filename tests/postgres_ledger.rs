@@ -131,6 +131,7 @@ fn durable_postings_preserve_order_conservation_and_atomicity() {
     durable_reversals();
     funded_exchanges();
     pool_swaps();
+    durable_liquidity();
 }
 
 fn differential_history() {
@@ -477,4 +478,41 @@ fn pool_swaps() {
     println!(
         "PASS ledger-backed AMM: exact quotient, snapshot fence, competing swap, rollback, replay and per-asset conservation"
     );
+}
+
+fn durable_liquidity() {
+    let migration = Command::new("psql")
+        .args(["-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", "migrations/0005_liquidity.sql"])
+        .output().unwrap();
+    assert!(migration.status.success(), "{}", String::from_utf8_lossy(&migration.stderr));
+    query("INSERT INTO ah_ledger.books VALUES (13),(14)");
+    for e in [13,14] {
+        assert_eq!(query(&format!("SELECT ah_ledger.post({e},1,ARRAY[1,3,1,3,2,3,2,3]::bigint[],ARRAY[1,1,2,2,1,1,2,2]::bigint[],ARRAY[100,-100,200,-200,1000,-1000,2000,-2000]::numeric[])")), "new");
+        query(&format!("INSERT INTO ah_ledger.pools(entity,account,asset_a,asset_b,fee_bps) VALUES ({e},2,1,2,30)"));
+        assert_eq!(query(&format!("SELECT ah_ledger.seed_shares({e},2,4,1000)")), "new");
+        assert_eq!(query(&format!("SELECT ah_ledger.seed_shares({e},2,4,1000)")), "conflict");
+    }
+    let mint="SELECT ah_ledger.liquidity(13,2,2,1,true,100,0,100,200,1000,2000,1000)";
+    assert_eq!(query("SELECT ah_ledger.liquidity(13,2,2,1,true,100,0,99,200,1000,2000,1000)"), "limit");
+    assert_eq!(query(&format!("BEGIN; {mint}; ROLLBACK;")), "new");
+    assert_eq!(query("SELECT count(*) FROM ah_ledger.liquidity_receipts"), "0");
+    let a=thread::spawn(|| query(mint));
+    let b=thread::spawn(|| query("SELECT ah_ledger.liquidity(13,3,2,1,true,100,0,100,200,1000,2000,1000)"));
+    let mut results=[a.join().unwrap(),b.join().unwrap()];results.sort();
+    assert_eq!(results, ["new","stale"]);
+    let winner=query("SELECT operation FROM ah_ledger.liquidity_receipts WHERE entity=13");
+    assert_eq!(query(&format!("SELECT ah_ledger.liquidity(13,{winner},2,1,true,100,0,100,200,1000,2000,1000)")), "replay");
+    assert_eq!(query(&format!("SELECT ah_ledger.liquidity(13,{winner},2,1,true,100,0,101,200,1000,2000,1000)")), "conflict");
+    assert_eq!(query("SELECT ah_ledger.liquidity(13,4,2,1,false,101,1,0,0,1100,2200,1100)"), "insufficient_shares");
+    assert_eq!(query("SELECT ah_ledger.liquidity(13,4,2,1,false,100,1,101,200,1100,2200,1100)"), "limit");
+    assert_eq!(query("SELECT ah_ledger.liquidity(13,4,2,1,false,100,1,100,200,1100,2200,1100)"), "new");
+    assert_eq!(query("SELECT count(*) FROM ah_ledger.pool_share_owners WHERE entity=13 AND owner=1"), "0");
+    assert_eq!(query("SELECT supply FROM ah_ledger.pool_share_supply WHERE entity=13"), "1000");
+    assert_eq!(query("SELECT sum(shares) FROM ah_ledger.pool_share_owners WHERE entity=13"), "1000");
+    assert_eq!(query("SELECT version FROM ah_ledger.pools WHERE entity=13"), "2");
+    assert_eq!(query("SELECT version FROM ah_ledger.pools WHERE entity=14"), "0");
+    assert_eq!(query("SELECT minor FROM ah_ledger.balances WHERE entity=13 AND account=1 AND asset=1"), "100");
+    assert_eq!(query("SELECT minor FROM ah_ledger.balances WHERE entity=13 AND account=2 AND asset=2"), "2000");
+    assert_eq!(query("SELECT count(*) FROM (SELECT entity,asset FROM ah_ledger.balances GROUP BY entity,asset HAVING sum(minor)<>0) broken"), "0");
+    println!("PASS durable liquidity: owner bounds, exact replay, concurrent mint, rollback and share conservation");
 }
