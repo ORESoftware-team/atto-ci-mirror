@@ -58,3 +58,12 @@ jobs:
           printf '%s\n' "$actual"
           expected=$(printf 'unsat\nsat\nunsat\nsat\nunsat\nunsat\nsat\nunsat\nunsat\nsat\n')
           test "$actual" = "$expected"
+      - name: Replay durable share, narrowing and compound obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum proofs/durable-liquidity-narrowing-compound.smt2
+          actual=$(z3 -T:30 proofs/durable-liquidity-narrowing-compound.smt2)
+          printf '%s\n' "$actual"
+          expected=$(printf 'unsat\nsat\nunsat\nsat\nunsat\nsat\nunsat\nsat\n')
+          test "$actual" = "$expected"
