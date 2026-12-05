@@ -31,8 +31,8 @@ pub fnc repayment_interest(int interest,int payment): int {
     return interest;
 }
 pub fnc replay_admit(int prior_id,int requested_id,int prior_amount,int requested_amount): int {
-    if prior_id != requested_id { return 1; }
-    if prior_amount != requested_amount { return -1; }
+    if (prior_id eq requested_id) eq false { return 1; }
+    if (prior_amount eq requested_amount) eq false { return -1; }
     return 0;
 }
 `;
