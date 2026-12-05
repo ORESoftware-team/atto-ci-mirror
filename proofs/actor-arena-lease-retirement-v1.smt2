@@ -50,6 +50,18 @@
   (and (= action 4) (not retired)
        (= c1 c) (= n1 l1) (= n2 l2) r1
        (= f1 (or freed (= c 0))) (= z1 (or scrubbed (= c 0))))))
+; I0. The declared state invariant is inductive for every legal single action.
+(define-fun inv1 () Bool
+ (and (<= 0 c1) (<= c1 2)
+      (= c1 (+ (bi n1) (bi n2)))
+      (=> f1 r1)
+      (=> f1 (= c1 0))
+      (=> f1 z1)
+      (=> z1 f1)))
+(push)
+(assert (not inv1))
+(check-sat)
+(pop)
 ; I1. Counter remains the exact number of independently live lease tokens.
 (push)
 (assert (not (= c1 (+ (bi n1) (bi n2)))))
