@@ -1,0 +1,75 @@
+name: Compound ownership and reconciliation guest parity
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  guest:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [llvm, wasm, js-program, java, forge, cranelift, net-nativeaot]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: matrix.profile == 'java'
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-dotnet@v4
+        if: matrix.profile == 'net-nativeaot'
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build pinned public compiler and run shared guest corpus
+        env:
+          PROFILE: ${{ matrix.profile }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/atto-compiler"
+          case "$PROFILE" in
+            llvm) repo=atto-source.llvm; commit=44459f1107ccde3ae163c4b495d9f74401d460de; tree=1c96f5c68c8c0d428f95ba729ecba48de2c7f105; bin=atto-llvm ;;
+            wasm) repo=atto-source.rs; commit=3bc6669d0d072cc8ac9ac91aefd4a16e68ecf48d; tree=38fbe8a5a2e2d6d0a708ecbe7889734af793c7ed; bin=attoc ;;
+            js-program) repo=atto-source.js; commit=ade5a4c023b75a870877b0d2d6cd7f0adf7c5f53; tree=0e0b4c1315057b31c9aa6ccd462333b43995e848 ;;
+            java) repo=atto-source.java; commit=aff48bd2f5ced78da76c89dd603bcb6fb274c1e4; tree=45b42e7b56323c660507a3af0d13de8376619994 ;;
+            forge) repo=atto-source.forge; commit=ca0cebbf162745d5ff6ee7340da5440054841725; tree=3b42041c051d17e7fc915c1ccf7493b4f989e12b ;;
+            cranelift) repo=atto-source.cranelift; commit=3dbbced032bb65b4084d050f056888d35351b859; tree=a54c06054ba66a5d67942af055461dbd0b19984b ;;
+            net-nativeaot) repo=atto-source.net; commit=929f52687c7506aa25d5fd90163cbd7a60261599; tree=d22d1951fa18697ede01b85b83cffdc80667236f ;;
+            *) exit 1 ;;
+          esac
+          git init "$src"
+          git -C "$src" fetch --depth=1 "https://github.com/atto-lang/$repo.git" "$commit"
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = "$commit"
+          test "$(git -C "$src" rev-parse 'HEAD^{tree}')" = "$tree"
+          test "$(git hash-object --no-filters fixtures/finance-bounded/compound-ownership.mjs)" = "$(git rev-parse HEAD:fixtures/finance-bounded/compound-ownership.mjs)"
+          case "$PROFILE" in
+            llvm|wasm)
+              rustup toolchain install 1.85.1 --profile minimal
+              cargo +1.85.1 build --manifest-path "$src/Cargo.toml" --locked --offline --release --bin "$bin" --target-dir "$RUNNER_TEMP/atto-build"
+              tool="$RUNNER_TEMP/atto-build/release/$bin"
+              ;;
+            js-program) tool="$src" ;;
+            java)
+              (cd "$src"; mvn -B -q -DskipTests compile dependency:build-classpath -Dmdep.outputFile=target/atto-classpath)
+              tool="$src/target/classes:$(cat "$src/target/atto-classpath")"
+              ;;
+            forge)
+              cmake -S "$src" -B "$RUNNER_TEMP/forge-build" -DCMAKE_BUILD_TYPE=Release
+              cmake --build "$RUNNER_TEMP/forge-build" --target oresforge -j2
+              tool="$RUNNER_TEMP/forge-build/oresforge"
+              ;;
+            cranelift)
+              (cd "$src"; cargo build --locked --release --bin orescranelift --target-dir "$RUNNER_TEMP/cranelift-build")
+              tool="$RUNNER_TEMP/cranelift-build/release/orescranelift"
+              ;;
+            net-nativeaot)
+              dotnet build "$src/compiler/Atto.Cil.Compiler/Atto.Cil.Compiler.csproj" -c Release -o "$RUNNER_TEMP/net-build"
+              tool="$RUNNER_TEMP/net-build/Atto.Cil.Compiler.dll"
+              ;;
+          esac
+          node fixtures/finance-bounded/compound-ownership.mjs "$PROFILE" "$tool"
