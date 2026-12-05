@@ -1,0 +1,24 @@
+name: Limb bit-vector refinement
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Z3
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Check all local limb obligations and mutations
+        shell: bash
+        run: |
+          set -euo pipefail
+          z3 --version
+          sha256sum proofs/limb-bitvector-v1.smt2
+          actual=$(z3 -T:90 proofs/limb-bitvector-v1.smt2)
+          printf '%s\n' "$actual"
+          expected=$(printf 'unsat\nunsat\nsat\nunsat\nunsat\nsat\n')
+          test "$actual" = "$expected"
