@@ -14,7 +14,7 @@ expect "$mint" replay
 expect "SHOW fsync" on
 expect "SHOW synchronous_commit" on
 expect "SELECT supply FROM ah_ledger.pool_share_supply WHERE entity=14" 1100
-PGAPPNAME=ah_crash_uncommitted psql -X -Atq -v ON_ERROR_STOP=1 -c "BEGIN; $burn; SELECT pg_sleep(600); COMMIT;" > "$RUNNER_TEMP/ah-crash-client.log" 2>&1 &
+PGAPPNAME=ah_crash_uncommitted psql -X -Atq -v ON_ERROR_STOP=1 -c "BEGIN; DO \$\$ BEGIN IF ah_ledger.liquidity(14,31,2,1,false,100,1,100,200,1100,2200,1100) <> 'new' THEN RAISE EXCEPTION 'burn was not staged'; END IF; END \$\$; SELECT pg_sleep(600); COMMIT;" > "$RUNNER_TEMP/ah-crash-client.log" 2>&1 &
 client=$!
 trap 'kill "$client" 2>/dev/null || true' EXIT
 ready=0
