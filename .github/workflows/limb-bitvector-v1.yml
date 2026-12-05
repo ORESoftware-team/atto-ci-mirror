@@ -22,3 +22,13 @@ jobs:
           printf '%s\n' "$actual"
           expected=$(printf 'unsat\nunsat\nsat\nunsat\nunsat\nsat\n')
           test "$actual" = "$expected"
+
+      - name: Check multi-limb composition through 512 bits
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum proofs/limb-composition-v1.smt2
+          actual=$(z3 -T:90 proofs/limb-composition-v1.smt2)
+          printf '%s\n' "$actual"
+          expected=$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\n')
+          test "$actual" = "$expected"
