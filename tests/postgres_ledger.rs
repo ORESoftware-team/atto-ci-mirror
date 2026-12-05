@@ -729,7 +729,7 @@ fn scoped_pool_clients() {
         "replay"
     );
     query(
-        "SET SESSION AUTHORIZATION ah_synthetic_alice; DO $ BEGIN BEGIN PERFORM ah_ledger.post_internal(14,31,ARRAY[2,1]::bigint[],ARRAY[1,1]::bigint[],ARRAY[-1,1]::numeric[]); RAISE EXCEPTION 'internal call allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; BEGIN UPDATE ah_ledger.pool_share_supply SET supply=1; RAISE EXCEPTION 'table write allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; END $; RESET SESSION AUTHORIZATION",
+        "SET SESSION AUTHORIZATION ah_synthetic_alice; DO $probe$ BEGIN BEGIN PERFORM ah_ledger.post_internal(14,31,ARRAY[2,1]::bigint[],ARRAY[1,1]::bigint[],ARRAY[-1,1]::numeric[]); RAISE EXCEPTION 'internal call allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; BEGIN UPDATE ah_ledger.pool_share_supply SET supply=1; RAISE EXCEPTION 'table write allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END; END $probe$; RESET SESSION AUTHORIZATION",
     );
     query("DELETE FROM ah_ledger.pool_capabilities WHERE login_name='ah_synthetic_alice'");
     assert_eq!(
