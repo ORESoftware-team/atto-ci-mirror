@@ -384,17 +384,42 @@ fn funded_exchanges() {
 
 fn pool_swaps() {
     let migration = Command::new("psql")
-        .args(["-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", "migrations/0004_pool_swaps.sql"])
-        .output().unwrap();
-    assert!(migration.status.success(), "{}", String::from_utf8_lossy(&migration.stderr));
+        .args([
+            "-X",
+            "-q",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-f",
+            "migrations/0004_pool_swaps.sql",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        migration.status.success(),
+        "{}",
+        String::from_utf8_lossy(&migration.stderr)
+    );
     query("INSERT INTO ah_ledger.books VALUES (11),(12)");
     for entity in [11, 12] {
-        assert_eq!(query(&format!("SELECT ah_ledger.post({entity},1,ARRAY[1,3,2,3,2,3]::bigint[],ARRAY[1,1,1,1,2,2]::bigint[],ARRAY[100,-100,1000,-1000,2000,-2000]::numeric[])")), "new");
-        query(&format!("INSERT INTO ah_ledger.pools(entity,account,asset_a,asset_b,fee_bps) VALUES ({entity},2,1,2,30)"));
+        assert_eq!(
+            query(&format!(
+                "SELECT ah_ledger.post({entity},1,ARRAY[1,3,2,3,2,3]::bigint[],ARRAY[1,1,1,1,2,2]::bigint[],ARRAY[100,-100,1000,-1000,2000,-2000]::numeric[])"
+            )),
+            "new"
+        );
+        query(&format!(
+            "INSERT INTO ah_ledger.pools(entity,account,asset_a,asset_b,fee_bps) VALUES ({entity},2,1,2,30)"
+        ));
     }
     let swap = "SELECT ah_ledger.pool_swap(11,2,2,1,0,1,100,180,1000,2000)";
-    assert_eq!(query("SELECT ah_ledger.pool_swap(11,2,2,1,0,1,100,181,1000,2000)"), "limit");
-    assert_eq!(query("SELECT ah_ledger.pool_swap(11,2,2,1,0,1,100,180,1001,2000)"), "stale");
+    assert_eq!(
+        query("SELECT ah_ledger.pool_swap(11,2,2,1,0,1,100,181,1000,2000)"),
+        "limit"
+    );
+    assert_eq!(
+        query("SELECT ah_ledger.pool_swap(11,2,2,1,0,1,100,180,1001,2000)"),
+        "stale"
+    );
     assert_eq!(query(&format!("BEGIN; {swap}; ROLLBACK;")), "new");
     assert_eq!(query("SELECT count(*) FROM ah_ledger.pool_swaps"), "0");
     let a = thread::spawn(|| query(swap));
@@ -403,15 +428,53 @@ fn pool_swaps() {
     outcomes.sort();
     assert_eq!(outcomes, ["new", "stale"]);
     let winner = query("SELECT operation FROM ah_ledger.pool_swaps WHERE entity=11");
-    assert_eq!(query(&format!("SELECT ah_ledger.pool_swap(11,{winner},2,1,0,1,100,180,1000,2000)")), "replay");
-    assert_eq!(query(&format!("SELECT ah_ledger.pool_swap(11,{winner},2,1,0,1,100,179,1000,2000)")), "conflict");
-    assert_eq!(query("SELECT amount_out FROM ah_ledger.pool_swaps WHERE entity=11"), "180");
-    assert_eq!(query("SELECT version FROM ah_ledger.pools WHERE entity=11"), "1");
-    assert_eq!(query("SELECT minor FROM ah_ledger.balances WHERE entity=11 AND account=2 AND asset=1"), "1100");
-    assert_eq!(query("SELECT minor FROM ah_ledger.balances WHERE entity=11 AND account=2 AND asset=2"), "1820");
-    assert_eq!(query("SELECT version FROM ah_ledger.pools WHERE entity=12"), "0");
-    assert_eq!(query("SELECT ah_ledger.pool_swap(11,4,2,1,1,2,100,0,1820,1100)"), "new");
-    assert_eq!(query("SELECT amount_out FROM ah_ledger.pool_swaps WHERE entity=11 AND operation=4"), "56");
-    assert_eq!(query("SELECT count(*) FROM (SELECT entity,asset FROM ah_ledger.balances GROUP BY entity,asset HAVING sum(minor) <> 0) broken"), "0");
-    println!("PASS ledger-backed AMM: exact quotient, snapshot fence, competing swap, rollback, replay and per-asset conservation");
+    assert_eq!(
+        query(&format!(
+            "SELECT ah_ledger.pool_swap(11,{winner},2,1,0,1,100,180,1000,2000)"
+        )),
+        "replay"
+    );
+    assert_eq!(
+        query(&format!(
+            "SELECT ah_ledger.pool_swap(11,{winner},2,1,0,1,100,179,1000,2000)"
+        )),
+        "conflict"
+    );
+    assert_eq!(
+        query("SELECT amount_out FROM ah_ledger.pool_swaps WHERE entity=11"),
+        "180"
+    );
+    assert_eq!(
+        query("SELECT version FROM ah_ledger.pools WHERE entity=11"),
+        "1"
+    );
+    assert_eq!(
+        query("SELECT minor FROM ah_ledger.balances WHERE entity=11 AND account=2 AND asset=1"),
+        "1100"
+    );
+    assert_eq!(
+        query("SELECT minor FROM ah_ledger.balances WHERE entity=11 AND account=2 AND asset=2"),
+        "1820"
+    );
+    assert_eq!(
+        query("SELECT version FROM ah_ledger.pools WHERE entity=12"),
+        "0"
+    );
+    assert_eq!(
+        query("SELECT ah_ledger.pool_swap(11,4,2,1,1,2,100,0,1820,1100)"),
+        "new"
+    );
+    assert_eq!(
+        query("SELECT amount_out FROM ah_ledger.pool_swaps WHERE entity=11 AND operation=4"),
+        "56"
+    );
+    assert_eq!(
+        query(
+            "SELECT count(*) FROM (SELECT entity,asset FROM ah_ledger.balances GROUP BY entity,asset HAVING sum(minor) <> 0) broken"
+        ),
+        "0"
+    );
+    println!(
+        "PASS ledger-backed AMM: exact quotient, snapshot fence, competing swap, rollback, replay and per-asset conservation"
+    );
 }
