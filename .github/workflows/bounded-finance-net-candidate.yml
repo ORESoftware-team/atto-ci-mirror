@@ -20,10 +20,10 @@ jobs:
           set -euo pipefail
           src="$RUNNER_TEMP/net"
           git init "$src"
-          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.net.git d5a110ff23e8fb05de3fc225094d068292b37f37
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.net.git 929f52687c7506aa25d5fd90163cbd7a60261599
           git -C "$src" checkout --detach FETCH_HEAD
-          test "$(git -C "$src" rev-parse HEAD)" = d5a110ff23e8fb05de3fc225094d068292b37f37
-          test "$(git -C "$src" rev-parse 'HEAD^{tree}')" = 8e60d550094f0fcdb1a2c11d43cf8bb7ca044c20
+          test "$(git -C "$src" rev-parse HEAD)" = 929f52687c7506aa25d5fd90163cbd7a60261599
+          test "$(git -C "$src" rev-parse 'HEAD^{tree}')" = d22d1951fa18697ede01b85b83cffdc80667236f
           dotnet build "$src/compiler/Atto.Cil.Compiler/Atto.Cil.Compiler.csproj" -c Release -o "$RUNNER_TEMP/net-build"
           tool="$RUNNER_TEMP/net-build/Atto.Cil.Compiler.dll"
           sha256sum "$tool"
