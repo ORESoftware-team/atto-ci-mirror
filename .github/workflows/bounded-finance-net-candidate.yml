@@ -1,0 +1,31 @@
+name: Guarded quotient .NET candidate financial parity
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  net:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Qualify exact public direct CIL candidate and unsafe quotient denials
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/net"
+          git init "$src"
+          git -C "$src" fetch --depth=1 https://github.com/atto-lang/atto-source.net.git d5a110ff23e8fb05de3fc225094d068292b37f37
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = d5a110ff23e8fb05de3fc225094d068292b37f37
+          test "$(git -C "$src" rev-parse 'HEAD^{tree}')" = 8e60d550094f0fcdb1a2c11d43cf8bb7ca044c20
+          dotnet build "$src/compiler/Atto.Cil.Compiler/Atto.Cil.Compiler.csproj" -c Release -o "$RUNNER_TEMP/net-build"
+          tool="$RUNNER_TEMP/net-build/Atto.Cil.Compiler.dll"
+          sha256sum "$tool"
+          node fixtures/finance-bounded/net-quotient-denials.mjs "$tool"
+          node fixtures/finance-bounded/liquidity-accrual.mjs net-nativeaot "$tool"
