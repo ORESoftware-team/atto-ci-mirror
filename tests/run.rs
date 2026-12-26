@@ -107,3 +107,18 @@ fn source_pilot_compiles_and_executes_real_guest() {
     assert!(r["sites_hit"].as_u64().unwrap() > 0);
     let _ = std::fs::remove_file(&d);
 }
+
+#[test]
+fn error_and_cleanup_hooks_are_recorded_from_a_guest_that_prints_strings() {
+    assert!(node_available(),"Node required for coverage runner qualification");
+    let d = db("errors");
+    let r = exec::run_and_record(&d, &map("errors.map.json"), &fx("errors.wasm"), "errors-main", "node").unwrap();
+    assert_eq!((r["passed"].clone(), r["ret"].clone()), (true.into(), "43".into()), "{r}");
+    assert_eq!(r["stdout"], "cleanup\nfinally\nfinally\nquiet\n");
+    let kinds = r["summary"]["kinds"].as_array().unwrap();
+    let of = |k: &str| kinds.iter().find(|x| x["kind"] == k).map(|x| (x["covered"].clone(), x["total"].clone())).unwrap();
+    // quiet() registers a recover and a catch that never run.
+    assert_eq!(of("error"), (4.into(), 6.into()), "{r}");
+    assert_eq!(of("cleanup"), (3.into(), 3.into()), "{r}");
+    let _ = std::fs::remove_file(&d);
+}

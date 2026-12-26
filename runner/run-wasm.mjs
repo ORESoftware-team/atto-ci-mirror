@@ -26,14 +26,13 @@ function guest(bytes, maxOutput, maxCounters) {
     print_bool: v => append(v ? 'true' : 'false'),
     print_f64: v => append(String(v)),
     print_newline: () => append('\n'),
-    print_str: h => {
-      const u = BigInt.asUintN(64, h);
-      const len = Number(u & 0xffffffffn);
+    // Compiler ABI: print_str(i32 offset, i32 len), both unsigned.
+    print_str: (offset, length) => {
+      const ptr = offset >>> 0, len = length >>> 0;
       if (len > maxOutput - outputBytes) {
         outputExceeded = true;
         throw Error('guest string output budget exceeded');
       }
-      const ptr = Number(u >> 32n);
       if (!(mem instanceof WebAssembly.Memory)) throw Error('guest memory unavailable');
       const size = mem.buffer.byteLength;
       if (ptr > size || len > size - ptr) throw Error('guest string outside memory');
@@ -42,7 +41,7 @@ function guest(bytes, maxOutput, maxCounters) {
   };
   for (const i of WebAssembly.Module.imports(mod)) {
     if (i.module !== 'atto' || i.kind !== 'function' || !Object.hasOwn(atto, i.name))
-      throw Error('unsupported guest import');
+      throw Error(`unsupported guest import ${i.module}.${i.name}`);
   }
   const inst = new WebAssembly.Instance(mod, { atto });
   mem = inst.exports.memory;
