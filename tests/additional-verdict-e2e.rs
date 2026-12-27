@@ -1,6 +1,6 @@
 //! Exhaustive verdict-matrix tests: every (expected, actual) presence
 //! combination, label round-trips, and the success predicate.
-use atto_parity_core::{Verdict, classify, compare};
+use atto_parity_core::{classify, compare, Verdict};
 
 #[test]
 fn full_presence_matrix() {
@@ -24,20 +24,35 @@ fn full_presence_matrix() {
 #[test]
 fn labels_are_unique_and_stable() {
     let labels: Vec<&str> = [
-        Verdict::Passed, Verdict::Failed, Verdict::Unsupported,
-        Verdict::NotExecuted, Verdict::Inconclusive,
-    ].iter().map(|v| v.as_str()).collect();
+        Verdict::Passed,
+        Verdict::Failed,
+        Verdict::Unsupported,
+        Verdict::NotExecuted,
+        Verdict::Inconclusive,
+    ]
+    .iter()
+    .map(|v| v.as_str())
+    .collect();
     let mut sorted = labels.clone();
     sorted.sort_unstable();
     sorted.dedup();
-    assert_eq!(sorted.len(), 5, "verdict labels must be distinct: {labels:?}");
+    assert_eq!(
+        sorted.len(),
+        5,
+        "verdict labels must be distinct: {labels:?}"
+    );
     assert_eq!(Verdict::Unsupported.as_str(), "UNSUPPORTED");
 }
 
 #[test]
 fn only_passed_is_success_and_ordering_is_total() {
     assert!(Verdict::Passed.is_success());
-    for v in [Verdict::Failed, Verdict::Unsupported, Verdict::NotExecuted, Verdict::Inconclusive] {
+    for v in [
+        Verdict::Failed,
+        Verdict::Unsupported,
+        Verdict::NotExecuted,
+        Verdict::Inconclusive,
+    ] {
         assert!(!v.is_success(), "{v:?} must not read as success");
     }
     // Ord is derived in declaration order; Passed is the smallest.
