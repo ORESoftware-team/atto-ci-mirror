@@ -114,7 +114,7 @@ The separate `atto-coverage-runtime` crate uses `no_std` and fixed-size `Bank<N>
 
 ### Evidence model and gates
 
-A v1 map binds ordered semantic sites to declared source tree, compiler/configuration/artifact SHA-256 digests, backend and target, and optionally the AttoIndex static manifest digest. Map import returns the SHA-256 of the typed map serialization, preserving site order. Run receipts include immutable run ID, test ID, exact map ID, completion/pass status, loss count, dense counters and optional assertions. Identical reimports are idempotent; conflicting IDs, wrong counter counts and contradictory complete/lossy evidence are rejected. Only complete, passing, loss-free runs supply eligible hits.
+A v1 map binds ordered semantic sites to declared source tree, compiler/configuration/artifact SHA-256 digests, backend and target, and optionally the AttoIndex static manifest digest. A site's line and column are 1-based, or both 0 when the compiler has no source position (atto-source.java); reports then show `null`. A database created before this was allowed rejects such maps: use a fresh one. Map import returns the SHA-256 of the typed map serialization, preserving site order. Run receipts include immutable run ID, test ID, exact map ID, completion/pass status, loss count, dense counters and optional assertions. Identical reimports are idempotent; conflicting IDs, wrong counter counts and contradictory complete/lossy evidence are rejected. Only complete, passing, loss-free runs supply eligible hits.
 
 | Command | What it checks |
 | --- | --- |
