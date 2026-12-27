@@ -1,6 +1,8 @@
 //! Additional strict-ingress tests: duplicate keys, floats, schema
 //! enforcement, the wire-size budget, and the WIT/TypeSpec field extractors.
-use atto_actor_contract_conformance::{decode_and_validate, typespec_fields, wit_fields, MAX_WIRE_BYTES};
+use atto_actor_contract_conformance::{
+    decode_and_validate, typespec_fields, wit_fields, MAX_WIRE_BYTES,
+};
 use serde_json::json;
 
 fn schema() -> serde_json::Value {
@@ -31,11 +33,23 @@ fn duplicate_keys_and_floats_are_rejected() {
 
 #[test]
 fn schema_violations_and_trailing_data_are_rejected() {
-    assert!(decode_and_validate(br#"{"name":"Ada"}"#, &schema()).is_err(), "missing required");
-    assert!(decode_and_validate(br#"{"name":"Ada","age":-1}"#, &schema()).is_err(), "below minimum");
-    assert!(decode_and_validate(br#"{"name":"Ada","age":1,"extra":true}"#, &schema()).is_err(), "additional property");
+    assert!(
+        decode_and_validate(br#"{"name":"Ada"}"#, &schema()).is_err(),
+        "missing required"
+    );
+    assert!(
+        decode_and_validate(br#"{"name":"Ada","age":-1}"#, &schema()).is_err(),
+        "below minimum"
+    );
+    assert!(
+        decode_and_validate(br#"{"name":"Ada","age":1,"extra":true}"#, &schema()).is_err(),
+        "additional property"
+    );
     assert!(decode_and_validate(br#"{"name":"Ada","age":1} garbage"#, &schema()).is_err());
-    assert!(decode_and_validate(br#"[1,2,3]"#, &schema()).is_err(), "top level must be an object");
+    assert!(
+        decode_and_validate(br#"[1,2,3]"#, &schema()).is_err(),
+        "top level must be an object"
+    );
 }
 
 #[test]
