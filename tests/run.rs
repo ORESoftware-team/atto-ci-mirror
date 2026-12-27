@@ -122,3 +122,15 @@ fn error_and_cleanup_hooks_are_recorded_from_a_guest_that_prints_strings() {
     assert_eq!(of("cleanup"), (3.into(), 3.into()), "{r}");
     let _ = std::fs::remove_file(&d);
 }
+
+#[test]
+fn actor_counters_are_added_across_instances() {
+    assert!(node_available(),"Node required for coverage runner qualification");
+    let m = map("actors.map.json");
+    let o = exec::execute(&m, &fx("actors.wasm"), "actors-main", "node").unwrap();
+    assert!(o.run.passed, "{:?}", o.trap);
+    // Each instance has its own state: only a's second message is doubled.
+    assert_eq!(o.stdout, "5\n12\n7\n");
+    let receive = m.sites.iter().position(|s| s.kind == "function" && s.symbol.starts_with("Doubler.receive")).unwrap();
+    assert_eq!(o.run.hits[receive], 3, "two messages to a plus one to b");
+}
