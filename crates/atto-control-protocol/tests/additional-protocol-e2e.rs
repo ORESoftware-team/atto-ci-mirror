@@ -2,9 +2,9 @@
 //! validation boundaries, and serde round-trips of the request types.
 use atto_control_protocol::{
     validate_api_version, validate_idempotency_key, validate_memory_limit,
-    validate_process_generation, validate_replica_count, validate_resource_name,
-    ActorLifecycle, ActorRef, ActorSnapshot, DeployRequest, GroupStateModel,
-    MailboxStats, MemoryUsage, ProtocolError, ScaleGroupRequest, API_VERSION,
+    validate_process_generation, validate_replica_count, validate_resource_name, ActorLifecycle,
+    ActorRef, ActorSnapshot, DeployRequest, GroupStateModel, MailboxStats, MemoryUsage,
+    ProtocolError, ScaleGroupRequest, API_VERSION,
 };
 use uuid::Uuid;
 
@@ -12,8 +12,14 @@ use uuid::Uuid;
 fn only_api_version_2_is_accepted() {
     assert_eq!(API_VERSION, 2);
     assert!(validate_api_version(2).is_ok());
-    assert_eq!(validate_api_version(1), Err(ProtocolError::UnsupportedVersion(1)));
-    assert_eq!(validate_api_version(3), Err(ProtocolError::UnsupportedVersion(3)));
+    assert_eq!(
+        validate_api_version(1),
+        Err(ProtocolError::UnsupportedVersion(1))
+    );
+    assert_eq!(
+        validate_api_version(3),
+        Err(ProtocolError::UnsupportedVersion(3))
+    );
 }
 
 #[test]
@@ -54,7 +60,8 @@ fn scale_and_deploy_requests_round_trip_through_json() {
         expected_process_generation: Uuid::new_v4(),
         idempotency_key: Uuid::new_v4(),
     };
-    let back: ScaleGroupRequest = serde_json::from_str(&serde_json::to_string(&scale).unwrap()).unwrap();
+    let back: ScaleGroupRequest =
+        serde_json::from_str(&serde_json::to_string(&scale).unwrap()).unwrap();
     assert_eq!(back, scale);
 
     let deploy = DeployRequest {
@@ -69,29 +76,42 @@ fn scale_and_deploy_requests_round_trip_through_json() {
         expected_process_generation: Uuid::new_v4(),
         idempotency_key: Uuid::new_v4(),
     };
-    let back: DeployRequest = serde_json::from_str(&serde_json::to_string(&deploy).unwrap()).unwrap();
+    let back: DeployRequest =
+        serde_json::from_str(&serde_json::to_string(&deploy).unwrap()).unwrap();
     assert_eq!(back, deploy);
 }
 
 #[test]
 fn actor_snapshot_round_trip_preserves_lifecycle_and_mailbox() {
     let snapshot = ActorSnapshot {
-        actor: ActorRef { id: Uuid::new_v4(), generation: 7 },
+        actor: ActorRef {
+            id: Uuid::new_v4(),
+            generation: 7,
+        },
         group: "workers".into(),
         actor_type: "Worker".into(),
         lifecycle: ActorLifecycle::Running,
         memory: MemoryUsage {
-            retained_bytes: 10, allocated_total_bytes: 20, freed_total_bytes: 10,
-            mailbox_bytes: 1, stack_bytes: 2, native_bytes: 3, shared_retained_bytes: 4,
+            retained_bytes: 10,
+            allocated_total_bytes: 20,
+            freed_total_bytes: 10,
+            mailbox_bytes: 1,
+            stack_bytes: 2,
+            native_bytes: 3,
+            shared_retained_bytes: 4,
             unattributed_bytes: 5,
         },
         mailbox: MailboxStats {
-            queued_messages: 1, queued_bytes: 8, messages_received_total: 9,
-            messages_processed_total: 8, oldest_message_age_ms: Some(12),
+            queued_messages: 1,
+            queued_bytes: 8,
+            messages_received_total: 9,
+            messages_processed_total: 8,
+            oldest_message_age_ms: Some(12),
         },
         cpu_time_ns: 100,
         last_state_change_unix_ms: 1_700_000_000_000,
     };
-    let back: ActorSnapshot = serde_json::from_str(&serde_json::to_string(&snapshot).unwrap()).unwrap();
+    let back: ActorSnapshot =
+        serde_json::from_str(&serde_json::to_string(&snapshot).unwrap()).unwrap();
     assert_eq!(back, snapshot);
 }
