@@ -24,24 +24,44 @@ fn valid_candidate_and_sha_forms() {
 
 #[test]
 fn sha_rejects_uppercase_zero_only_and_wrong_lengths() {
-    for bad in ["A".repeat(40), "0".repeat(40), "g".repeat(40), "a".repeat(39), "a".repeat(41), "a".repeat(63), String::new()] {
+    for bad in [
+        "A".repeat(40),
+        "0".repeat(40),
+        "g".repeat(40),
+        "a".repeat(39),
+        "a".repeat(41),
+        "a".repeat(63),
+        String::new(),
+    ] {
         assert!(validate_sha(&bad).is_err(), "{bad:?}");
     }
 }
 
 #[test]
 fn each_validation_rule_fires_independently() {
-    let mut c = candidate(); c.id = "  ".into();
+    let mut c = candidate();
+    c.id = "  ".into();
     assert_eq!(c.validate(), Err(CandidateError::EmptyId));
-    let mut c = candidate(); c.repository = "no-slash".into();
-    assert!(matches!(c.validate(), Err(CandidateError::InvalidRepository(_))));
-    let mut c = candidate(); c.repository = "/leading".into();
-    assert!(matches!(c.validate(), Err(CandidateError::InvalidRepository(_))));
-    let mut c = candidate(); c.pull_request = 0;
+    let mut c = candidate();
+    c.repository = "no-slash".into();
+    assert!(matches!(
+        c.validate(),
+        Err(CandidateError::InvalidRepository(_))
+    ));
+    let mut c = candidate();
+    c.repository = "/leading".into();
+    assert!(matches!(
+        c.validate(),
+        Err(CandidateError::InvalidRepository(_))
+    ));
+    let mut c = candidate();
+    c.pull_request = 0;
     assert_eq!(c.validate(), Err(CandidateError::InvalidPullRequest));
-    let mut c = candidate(); c.head_sha = c.base_sha.clone();
+    let mut c = candidate();
+    c.head_sha = c.base_sha.clone();
     assert_eq!(c.validate(), Err(CandidateError::UnchangedHead));
-    let mut c = candidate(); c.depends_on = vec!["x".into(), "x".into()];
+    let mut c = candidate();
+    c.depends_on = vec!["x".into(), "x".into()];
     assert_eq!(c.validate(), Err(CandidateError::DuplicateDependency));
 }
 

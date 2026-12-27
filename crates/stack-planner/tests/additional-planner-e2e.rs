@@ -26,9 +26,21 @@ fn independent_disjoint_candidates_share_a_batch() {
 
 #[test]
 fn dependency_pairs_and_overlapping_paths_get_separate_batches() {
-    let batches = plan_batches(&[c("a", &[], &["src/shared.rs"]), c("b", &["a"], &["src/b.rs"])]).unwrap();
-    assert_eq!(batches.len(), 2, "dependent pair must not share a batch: {batches:?}");
-    let batches = plan_batches(&[c("a", &[], &["src/shared.rs"]), c("b", &[], &["src/shared.rs"])]).unwrap();
+    let batches = plan_batches(&[
+        c("a", &[], &["src/shared.rs"]),
+        c("b", &["a"], &["src/b.rs"]),
+    ])
+    .unwrap();
+    assert_eq!(
+        batches.len(),
+        2,
+        "dependent pair must not share a batch: {batches:?}"
+    );
+    let batches = plan_batches(&[
+        c("a", &[], &["src/shared.rs"]),
+        c("b", &[], &["src/shared.rs"]),
+    ])
+    .unwrap();
     assert_eq!(batches.len(), 2, "overlapping paths must not share a batch");
 }
 

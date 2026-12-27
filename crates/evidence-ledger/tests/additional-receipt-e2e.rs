@@ -19,10 +19,22 @@ fn receipt() -> QualificationReceipt {
 
 #[test]
 fn classify_zero_steps_is_not_executed_never_passed() {
-    assert_eq!(QualificationReceipt::classify(0, 5, true), QualificationStatus::NotExecuted);
-    assert_eq!(QualificationReceipt::classify(2, 0, true), QualificationStatus::NotExecuted);
-    assert_eq!(QualificationReceipt::classify(2, 5, true), QualificationStatus::Passed);
-    assert_eq!(QualificationReceipt::classify(2, 5, false), QualificationStatus::Failed);
+    assert_eq!(
+        QualificationReceipt::classify(0, 5, true),
+        QualificationStatus::NotExecuted
+    );
+    assert_eq!(
+        QualificationReceipt::classify(2, 0, true),
+        QualificationStatus::NotExecuted
+    );
+    assert_eq!(
+        QualificationReceipt::classify(2, 5, true),
+        QualificationStatus::Passed
+    );
+    assert_eq!(
+        QualificationReceipt::classify(2, 5, false),
+        QualificationStatus::Failed
+    );
 }
 
 #[test]
@@ -34,25 +46,43 @@ fn well_formed_receipt_validates_for_exact_head() {
 fn stale_missing_and_unproven_receipts_fail_closed() {
     let mut r = receipt();
     r.executed_head_sha = Some("b".repeat(40));
-    assert_eq!(r.validate_for(&"a".repeat(40)), Err(ReceiptError::StaleHead));
+    assert_eq!(
+        r.validate_for(&"a".repeat(40)),
+        Err(ReceiptError::StaleHead)
+    );
 
     let mut r = receipt();
     r.executed_head_sha = None;
-    assert_eq!(r.validate_for(&"a".repeat(40)), Err(ReceiptError::MissingExecutedSha));
+    assert_eq!(
+        r.validate_for(&"a".repeat(40)),
+        Err(ReceiptError::MissingExecutedSha)
+    );
 
     let mut r = receipt();
     r.executed_step_count = 0;
-    assert_eq!(r.validate_for(&"a".repeat(40)), Err(ReceiptError::NotExecuted));
+    assert_eq!(
+        r.validate_for(&"a".repeat(40)),
+        Err(ReceiptError::NotExecuted)
+    );
 
     let mut r = receipt();
     r.negative_tests_passed = false;
-    assert_eq!(r.validate_for(&"a".repeat(40)), Err(ReceiptError::NegativeTestsMissing));
+    assert_eq!(
+        r.validate_for(&"a".repeat(40)),
+        Err(ReceiptError::NegativeTestsMissing)
+    );
 
     let mut r = receipt();
     r.evidence_url = Some("http://insecure.example/run".into());
-    assert_eq!(r.validate_for(&"a".repeat(40)), Err(ReceiptError::MissingProvenance));
+    assert_eq!(
+        r.validate_for(&"a".repeat(40)),
+        Err(ReceiptError::MissingProvenance)
+    );
 
     let mut r = receipt();
     r.status = QualificationStatus::Failed;
-    assert_eq!(r.validate_for(&"a".repeat(40)), Err(ReceiptError::NotPassed));
+    assert_eq!(
+        r.validate_for(&"a".repeat(40)),
+        Err(ReceiptError::NotPassed)
+    );
 }
