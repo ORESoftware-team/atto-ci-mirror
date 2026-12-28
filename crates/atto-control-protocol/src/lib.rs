@@ -815,3 +815,5 @@ pub mod canonical_memory {
         }
     }
 }
+// Proposed, opt-in upgrade protocol; no live control route yet.
+pub mod upgrade;
