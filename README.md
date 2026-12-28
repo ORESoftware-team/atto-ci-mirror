@@ -206,6 +206,10 @@ The host index is designed to add no guest GC, runtime linkage or JIT dependency
 
 Typed AQL operations install a temporary SQLite progress hook (2,000 callbacks at 1,000 VM instructions, or a two-second elapsed-time check) and clear it on success/error/unwind. Read-only database busy timeout is 250 ms. These are cooperative SQLite limits, not a hard process-wide deadline or memory ceiling; direct non-AQL MCP tools, graph materialization and OS scheduling remain outside this guarantee.
 
+## CLI source layout
+
+The canonical CLI source is `cli/src/main.rs` with a standalone `cli/Cargo.toml`. The root manifest deliberately retains the same binary target pointing to that source for existing checkout builds, integration tests and launcher consumers. Build the separate CLI with `cargo build --manifest-path cli/Cargo.toml --locked`; it depends on the root library. There is no duplicate CLI implementation. The separate CLI lock must be maintained alongside root dependency changes. Registry packaging is not qualified by this layout change.
+
 ## CLI contract
 
 Public command: `atto index`; v1 records managed or local extension dispatch to the component. The launcher documents `ATTO_INDEX_CLI` for an explicit override and sibling/PATH discovery for unmanaged releases. The component owns semantic-query flags, subcommands and output contracts described above. Managed release admission must be qualified separately from direct Rust query tests.
