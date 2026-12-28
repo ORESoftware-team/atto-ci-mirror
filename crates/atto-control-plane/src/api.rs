@@ -261,7 +261,11 @@ async fn record_runtime_rejection(
 fn is_definitive_runtime_rejection(error: &anyhow::Error) -> Option<u16> {
     error
         .downcast_ref::<RuntimeHttpError>()
-        .filter(|runtime| (400..500).contains(&runtime.status) && !runtime.retryable)
+        .filter(|runtime| {
+            (400..500).contains(&runtime.status)
+                && !matches!(runtime.status, 408 | 429)
+                && !runtime.retryable
+        })
         .map(|runtime| runtime.status)
 }
 
@@ -280,11 +284,11 @@ fn validate_snapshot(
     if snapshot.memory.freed_total_bytes > snapshot.memory.allocated_total_bytes {
         return Err("runtime process freed-byte counter exceeds cumulative allocations".into());
     }
-    if snapshot
-        .running_actor_count
-        .saturating_add(snapshot.suspended_actor_count)
-        > snapshot.actor_count
-    {
+    if !atto_control_protocol::observability::valid_state_counts(
+        snapshot.actor_count,
+        snapshot.running_actor_count,
+        snapshot.suspended_actor_count,
+    ) {
         return Err("runtime process state counts exceed total actor count".into());
     }
     if snapshot
@@ -1230,6 +1234,15 @@ mod tests {
         });
         assert_eq!(is_definitive_runtime_rejection(&stale), Some(409));
         assert_eq!(is_definitive_runtime_rejection(&unavailable), None);
+        for status in [408, 429] {
+            let ambiguous = anyhow::Error::new(RuntimeHttpError {
+                status,
+                code: "rejected".into(),
+                message: "intermediary response".into(),
+                retryable: false,
+            });
+            assert_eq!(is_definitive_runtime_rejection(&ambiguous), None);
+        }
         let transport = anyhow::anyhow!("connection reset before response");
         assert_eq!(is_definitive_runtime_rejection(&transport), None);
     }
