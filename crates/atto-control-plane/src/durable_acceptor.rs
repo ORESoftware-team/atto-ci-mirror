@@ -14,13 +14,17 @@ fn private_path(path: &Path, require_file: bool) -> Result<()> {
     let parent = path.parent().context("acceptor directory required")?;
     let dir = std::fs::symlink_metadata(parent)?;
     let uid = unsafe { libc::geteuid() };
-    ensure!(dir.is_dir() && dir.uid() == uid && dir.mode() & 0o077 == 0,
-        "acceptor directory must be owner-only and not a symlink");
+    ensure!(
+        dir.is_dir() && dir.uid() == uid && dir.mode() & 0o077 == 0,
+        "acceptor directory must be owner-only and not a symlink"
+    );
     let check = |p: &Path, required: bool| -> Result<()> {
         match std::fs::symlink_metadata(p) {
-            Ok(m) => ensure!(m.is_file() && m.uid() == uid && m.nlink() == 1
-                && m.mode() & 0o077 == 0, "unsafe acceptor file or sidecar"),
-            Err(e) if !required && e.kind() == std::io::ErrorKind::NotFound => {},
+            Ok(m) => ensure!(
+                m.is_file() && m.uid() == uid && m.nlink() == 1 && m.mode() & 0o077 == 0,
+                "unsafe acceptor file or sidecar"
+            ),
+            Err(e) if !required && e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),
         }
         Ok(())
@@ -58,7 +62,9 @@ impl DurableAcceptor {
         }
         options.open(path)?;
         let mut store = Self::connect(path, identity)?;
-        let tx = store.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let tx = store
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
         tx.execute_batch(include_str!("quorum_schema.sql"))?;
         tx.execute(
             "INSERT INTO quorum_acceptor VALUES (1, ?1, ?2, NULL, NULL)",
@@ -96,28 +102,47 @@ impl DurableAcceptor {
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
             )?;
         ensure!(id.as_slice() == &identity[..], "acceptor identity mismatch");
-        let promised = u64::from_be_bytes(promise.try_into().map_err(|_| anyhow::anyhow!("invalid promise width"))?);
+        let promised = u64::from_be_bytes(
+            promise
+                .try_into()
+                .map_err(|_| anyhow::anyhow!("invalid promise width"))?,
+        );
         let accepted = match (ballot, value) {
             (None, None) => None,
             (Some(b), Some(v)) => Some(Accepted {
-                ballot: u64::from_be_bytes(b.try_into().map_err(|_| anyhow::anyhow!("invalid ballot width"))?),
-                value: v.try_into().map_err(|_| anyhow::anyhow!("invalid value width"))?,
+                ballot: u64::from_be_bytes(
+                    b.try_into()
+                        .map_err(|_| anyhow::anyhow!("invalid ballot width"))?,
+                ),
+                value: v
+                    .try_into()
+                    .map_err(|_| anyhow::anyhow!("invalid value width"))?,
             }),
             _ => anyhow::bail!("partial accepted value"),
         };
-        Acceptor::restore(promised, accepted).map_err(|e| anyhow::anyhow!("invalid persisted state: {e:?}"))
+        Acceptor::restore(promised, accepted)
+            .map_err(|e| anyhow::anyhow!("invalid persisted state: {e:?}"))
     }
 
     pub fn prepare(&mut self, ballot: u64) -> Result<std::result::Result<Acceptor, Reject>> {
         self.apply(|a| a.prepare(ballot))
     }
 
-    pub fn accept(&mut self, ballot: u64, value: [u8; 32]) -> Result<std::result::Result<Acceptor, Reject>> {
+    pub fn accept(
+        &mut self,
+        ballot: u64,
+        value: [u8; 32],
+    ) -> Result<std::result::Result<Acceptor, Reject>> {
         self.apply(|a| a.accept(ballot, value))
     }
 
-    fn apply(&mut self, f: impl FnOnce(Acceptor) -> std::result::Result<Acceptor, Reject>) -> Result<std::result::Result<Acceptor, Reject>> {
-        let tx = self.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    fn apply(
+        &mut self,
+        f: impl FnOnce(Acceptor) -> std::result::Result<Acceptor, Reject>,
+    ) -> Result<std::result::Result<Acceptor, Reject>> {
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let old = Self::read(&tx, self.identity)?;
         let next = match f(old) {
             Ok(next) => next,
@@ -135,7 +160,8 @@ impl DurableAcceptor {
             params![&promise[..], ballot.as_ref().map(|b| &b[..]), value.as_ref().map(|v| &v[..]), &self.identity[..]],
         )?;
         ensure!(n == 1, "acceptor row changed or missing");
-        tx.commit().context("durable acceptor commit failed; do not acknowledge")?;
+        tx.commit()
+            .context("durable acceptor commit failed; do not acknowledge")?;
         Ok(Ok(next))
     }
 }
@@ -175,20 +201,35 @@ mod tests {
 
     #[test]
     fn recovery_preserves_full_width_promise_and_value() {
+        use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
         let path = dir.path().join("acceptor.sqlite");
         let mut a = DurableAcceptor::provision(&path, [1; 16]).unwrap();
         a.accept(u64::MAX, [9; 32]).unwrap().unwrap();
         drop(a);
         let mut b = DurableAcceptor::open(&path, [1; 16]).unwrap();
         assert_eq!(b.prepare(1).unwrap(), Err(Reject::StaleBallot));
-        assert_eq!(b.accept(u64::MAX, [8; 32]).unwrap(), Err(Reject::ConflictingValue));
-        assert_eq!(b.prepare(u64::MAX).unwrap().unwrap().accepted().unwrap().value, [9; 32]);
+        assert_eq!(
+            b.accept(u64::MAX, [8; 32]).unwrap(),
+            Err(Reject::ConflictingValue)
+        );
+        assert_eq!(
+            b.prepare(u64::MAX)
+                .unwrap()
+                .unwrap()
+                .accepted()
+                .unwrap()
+                .value,
+            [9; 32]
+        );
     }
 
     #[test]
     fn missing_identity_and_existing_provision_fail_closed() {
+        use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
         let path = dir.path().join("acceptor.sqlite");
         assert!(DurableAcceptor::open(&path, [1; 16]).is_err());
         assert!(!path.exists());
@@ -204,7 +245,9 @@ mod tests {
 
     #[test]
     fn independent_connections_cannot_accept_conflicting_same_ballot() {
+        use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
         let path = dir.path().join("acceptor.sqlite");
         let mut a = DurableAcceptor::provision(&path, [1; 16]).unwrap();
         let mut b = DurableAcceptor::open(&path, [1; 16]).unwrap();

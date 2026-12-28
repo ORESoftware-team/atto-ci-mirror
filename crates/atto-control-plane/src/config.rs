@@ -225,7 +225,12 @@ mod ledger_directory_tests {
     #[test]
     fn private_ledger_directory_is_created_owner_only() {
         let temp = tempfile::tempdir().unwrap();
-        let path = temp.path().join("private").join("ledger.sqlite3");
+        let path = temp
+            .path()
+            .canonicalize()
+            .unwrap()
+            .join("private")
+            .join("ledger.sqlite3");
         ensure_private_ledger_directory(&path).unwrap();
         let mode = std::fs::metadata(path.parent().unwrap())
             .unwrap()
