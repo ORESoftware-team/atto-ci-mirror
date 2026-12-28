@@ -41,13 +41,19 @@ impl Acceptor {
     /// Return next durable state; only its committed accepted value may be reported.
     pub fn prepare(self, ballot: u64) -> Result<Self, Reject> {
         self.check(ballot)?;
-        Ok(Self { promised: ballot, ..self })
+        Ok(Self {
+            promised: ballot,
+            ..self
+        })
     }
 
     /// A single globally unique ballot must never accept two different values.
     pub fn accept(self, ballot: u64, value: [u8; 32]) -> Result<Self, Reject> {
         self.check(ballot)?;
-        if self.accepted.is_some_and(|a| a.ballot == ballot && a.value != value) {
+        if self
+            .accepted
+            .is_some_and(|a| a.ballot == ballot && a.value != value)
+        {
             return Err(Reject::ConflictingValue);
         }
         Ok(Self {
@@ -98,7 +104,13 @@ mod tests {
         assert_eq!(a.accept(0, [0; 32]), Err(Reject::ZeroBallot));
         for ballot in [0, 2] {
             assert_eq!(
-                Acceptor::restore(1, Some(Accepted { ballot, value: [1; 32] })),
+                Acceptor::restore(
+                    1,
+                    Some(Accepted {
+                        ballot,
+                        value: [1; 32]
+                    })
+                ),
                 Err(Reject::InvalidSnapshot)
             );
         }

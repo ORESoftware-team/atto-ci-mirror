@@ -1,10 +1,10 @@
 //! Additional wire-protocol tests: version gating, resource/replica/key
 //! validation boundaries, and serde round-trips of the request types.
 use atto_control_protocol::{
-    validate_api_version, validate_idempotency_key, validate_memory_limit,
-    validate_process_generation, validate_replica_count, validate_resource_name, ActorLifecycle,
-    ActorRef, ActorSnapshot, DeployRequest, GroupStateModel, MailboxStats, MemoryUsage,
-    ProtocolError, ScaleGroupRequest, API_VERSION,
+    API_VERSION, ActorLifecycle, ActorRef, ActorSnapshot, DeployRequest, GroupStateModel,
+    MailboxStats, MemoryUsage, ProtocolError, ScaleGroupRequest, validate_api_version,
+    validate_idempotency_key, validate_memory_limit, validate_process_generation,
+    validate_replica_count, validate_resource_name,
 };
 use uuid::Uuid;
 
