@@ -6,6 +6,9 @@ use anyhow::{Context, Result, ensure};
 use rusqlite::{Connection, OpenFlags, TransactionBehavior, params};
 use std::{fs::OpenOptions, path::Path, time::Duration};
 
+/// Row shape returned by `SELECT identity, promised, accepted_ballot, accepted_value`.
+type AcceptorRow = (Vec<u8>, Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>);
+
 // Requires a trusted owner-only directory. This does not defeat a malicious
 // same-UID process or an administrator replacing the directory/ancestor.
 #[cfg(unix)]
@@ -95,8 +98,7 @@ impl DurableAcceptor {
     }
 
     fn read(db: &Connection, identity: [u8; 16]) -> Result<Acceptor> {
-        let (id, promise, ballot, value): (Vec<u8>, Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>) =
-            db.query_row(
+        let (id, promise, ballot, value): AcceptorRow = db.query_row(
                 "SELECT identity, promised, accepted_ballot, accepted_value FROM quorum_acceptor WHERE singleton=1",
                 [],
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
