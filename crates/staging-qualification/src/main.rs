@@ -1102,7 +1102,10 @@ mod tests {
         e.workflow_runs.push(extra);
         let report = validate(&candidate(), &e, &policy());
         assert_eq!(report.status, QualificationStatus::Blocked);
-        assert!(report.reasons.iter().any(|r| r == "INVALID_OR_REUSED_GLOBAL_JOB_ID"));
+        assert!(report
+            .reasons
+            .iter()
+            .any(|r| r == "INVALID_OR_REUSED_GLOBAL_JOB_ID"));
     }
 
     #[test]
