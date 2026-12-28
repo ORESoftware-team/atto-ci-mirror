@@ -18,12 +18,14 @@ pub mod facts;
 pub mod history;
 pub mod incremental_reachability;
 pub mod ingest;
+pub mod mcp;
+pub mod parity;
+/// Candidate finite ontology interchange decoder; no fact authority.
+pub mod ontology_finite;
+pub mod observed;
+pub mod pr;
 pub mod jev;
 pub mod local_aql;
-pub mod mcp;
-pub mod observed;
-pub mod parity;
-pub mod pr;
 pub mod process;
 pub mod proof_reference;
 pub mod query;
