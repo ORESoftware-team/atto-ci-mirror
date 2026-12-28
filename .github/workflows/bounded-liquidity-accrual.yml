@@ -35,8 +35,8 @@ jobs:
           set -euo pipefail
           src="$RUNNER_TEMP/atto-compiler"
           case "$PROFILE" in
-            llvm) repo=atto-source.llvm; commit=cbf184c92c80da26dfcc33670eb6431c2a208198; tree=8226ce81ec5216b825e49d637cbefb96b804d801 ;;
-            wasm) repo=atto-source.rs; commit=2ac74249689f1129dc4e9b932a39b21b848d3ab8; tree=1af03dad888cd661f5f39af68401b222b4b3447e ;;
+            llvm) repo=atto-source.llvm; commit=44459f1107ccde3ae163c4b495d9f74401d460de; tree=1c96f5c68c8c0d428f95ba729ecba48de2c7f105 ;;
+            wasm) repo=atto-source.rs; commit=3bc6669d0d072cc8ac9ac91aefd4a16e68ecf48d; tree=38fbe8a5a2e2d6d0a708ecbe7889734af793c7ed ;;
             js-program) repo=atto-source.js; commit=ade5a4c023b75a870877b0d2d6cd7f0adf7c5f53; tree=0e0b4c1315057b31c9aa6ccd462333b43995e848 ;;
             java) repo=atto-source.java; commit=aff48bd2f5ced78da76c89dd603bcb6fb274c1e4; tree=45b42e7b56323c660507a3af0d13de8376619994 ;;
             *) exit 1 ;;

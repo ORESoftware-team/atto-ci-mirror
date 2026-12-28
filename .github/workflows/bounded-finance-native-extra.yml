@@ -29,7 +29,7 @@ jobs:
           case "$PROFILE" in
             forge) repo=atto-source.forge; commit=ca0cebbf162745d5ff6ee7340da5440054841725; tree=3b42041c051d17e7fc915c1ccf7493b4f989e12b ;;
             cranelift) repo=atto-source.cranelift; commit=3dbbced032bb65b4084d050f056888d35351b859; tree=a54c06054ba66a5d67942af055461dbd0b19984b ;;
-            net-nativeaot) repo=atto-source.net; commit=13f3c84b699792b923bfb8ad69177f1e43ea052e; tree=d2c9ac2a37df0189acda3ccfc7d0e60f3a18f306 ;;
+            net-nativeaot) repo=atto-source.net; commit=929f52687c7506aa25d5fd90163cbd7a60261599; tree=d22d1951fa18697ede01b85b83cffdc80667236f ;;
             *) exit 1 ;;
           esac
           git init "$src"
