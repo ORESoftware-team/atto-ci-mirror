@@ -1,5 +1,4 @@
 from collections import deque
-from itertools import product
 # Each distinct repository has one lease epoch. Flags: running, claim,
 # launch intent, cleanup, cancellation request, acknowledgement, stale.
 ZERO=(0,)*7
@@ -34,12 +33,28 @@ def edges(state):
         for action,n in transitions(w,d):
             yield action,(d,ws[:i]+(n,)+ws[i+1:])
 
+def finish_drain(ws):
+    # Conditional progress witness, not a fairness or OS cleanup guarantee.
+    # Assume expiry, reaping, actual worker cleanup and ack can be performed.
+    steps=0
+    for i,w in enumerate(ws):
+        for action in ('expire','reap','cleanup','ack'):
+            nxt=dict(transitions(w,True)).get(action)
+            if nxt is not None:
+                w=nxt
+                steps+=1
+        ws=ws[:i]+(w,)+ws[i+1:]
+    assert not any(debt(ws)),ws
+    return steps
+
 def main():
-    start=(False,(ZERO,)*3); seen={start}; todo=deque([start]); count=0; qcount=0; witness=[None]*3
+    start=(False,(ZERO,)*3); seen={start}; todo=deque([start]); count=0; qcount=0; witness=[None]*3; draining_states=0; max_finish_steps=0
     while todo:
         state=todo.popleft(); d,ws=state; counts=debt(ws); quiet=d and not any(counts)
         if quiet: qcount+=1
         if d:
+            draining_states+=1
+            max_finish_steps=max(max_finish_steps,finish_drain(ws))
             for i in range(3):
                 if counts[i] and all(not counts[j] for j in range(3) if j!=i): witness[i]=witness[i] or counts
         for action,n in edges(state):
@@ -53,5 +68,6 @@ def main():
                 assert not a or (q and (not c or x))
             if n not in seen: seen.add(n);todo.append(n)
     assert all(witness),witness
-    print(dict(states=len(seen),transitions=count,quiescent_states=qcount,omission_controls=witness))
+    assert max_finish_steps <= 12
+    print(dict(states=len(seen),transitions=count,quiescent_states=qcount,omission_controls=witness,draining_states=draining_states,max_finish_steps=max_finish_steps))
 if __name__=='__main__': main()
