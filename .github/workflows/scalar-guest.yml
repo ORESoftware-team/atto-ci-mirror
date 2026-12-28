@@ -111,7 +111,7 @@ jobs:
           test "$(git -C "$js" rev-parse 'HEAD^{tree}')" = 0e0b4c1315057b31c9aa6ccd462333b43995e848
           test -z "$(git -C "$js" status --porcelain)"
           node --version
-          sha256sum fixtures/checked-money/*
+          find fixtures/checked-money -type f | sort | xargs sha256sum
           rustc +1.85.1 --edition=2024 -C overflow-checks=yes fixtures/checked-money/reference.rs -o "$RUNNER_TEMP/money-oracle"
           sha256sum "$RUNNER_TEMP/money-oracle"
           node fixtures/checked-money/compare.mjs "$RUNNER_TEMP/atto-build/release/attoc" "$js" "$RUNNER_TEMP/money-oracle"
