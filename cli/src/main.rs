@@ -2,6 +2,8 @@
 
 #[path = "../../src/local_web.rs"]
 mod local_web;
+#[path = "../../src/vector_cli.rs"]
+mod vector_cli;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -23,7 +25,18 @@ USAGE
   atto-index agent-scalar-runtime REQUEST_JSON   Correlate declared runtime witnesses.
   atto-index agent-scalar-call-footprint REQUEST_JSON   Correlate resolved scalar call footprint.
   atto-index agent-evidence STATIC_DB REQUEST_JSON [RUNTIME_DB]   Correlate declared evidence.
-  atto-index error-flow query DB REQUEST.json\n  atto-index error-flow publish-path DB REQUEST.json PATH.tsv\n  atto-index error-flow publish DB UNIT PROFILE GENERATION PRIOR_GRAPH_OR_none SITES.tsv CALLS.tsv\n      Operator-local partial error inventory; no proof authority.\n  atto-index pr affected-sites STATIC_DB RUNTIME_DB REQUEST_JSON\n  atto-index pr snapshot DB\n  atto-index pr --base REF --head REF [--repo DIR] [--attoc PATH]\n  atto-index pr --pr N [--remote NAME] [--repo DIR] [--attoc PATH]\n  atto-index pr delta A_DB B_DB H_DB A_ID B_ID H_ID\n  atto-index pr candidate A_DB B_DB H_DB M_DB A_ID B_ID H_ID M_ID\n  atto-index update [ROOT] [--db PATH] [--attoc PATH] [--jobs N] [--force]
+  atto-index error-flow query DB REQUEST.json\n  atto-index error-flow publish-path DB REQUEST.json PATH.tsv\n  atto-index error-flow publish DB UNIT PROFILE GENERATION PRIOR_GRAPH_OR_none SITES.tsv CALLS.tsv\n      Operator-local partial error inventory; no proof authority.\n  atto-index vector changes REPO_DIR PARENT CHILD PATH...
+  atto-index vector declaration-changes REPO_DIR PARENT CHILD PATH BEFORE_FACTS AFTER_FACTS
+  atto-index vector history PARENT embed DB REPO_ID REPO_DIR CHILD DIM PATH...
+  Prefix read queries with vector history PARENT to query that profile.
+  atto-index vector embed DB REPO_ID REPO_DIR COMMIT DIM PATH...
+  atto-index vector facts embed DB REPO_ID REPO_DIR COMMIT DIM PATH FACTS.jsonl [PATH FACTS.jsonl ...]
+  Prefix search, related, graph, edges and receipts with vector facts to query this profile.
+  atto-index vector search DB REPO_ID COMMIT DIM QUERY K
+  atto-index vector related DB REPO_ID COMMIT DIM KIND KEY K
+  atto-index vector graph DB REPO_ID COMMIT DIM KIND KEY DEPTH LIMIT
+  atto-index vector edges DB REPO_ID COMMIT DIM K
+  atto-index pr affected-sites STATIC_DB RUNTIME_DB REQUEST_JSON\n  atto-index pr snapshot DB\n  atto-index pr --base REF --head REF [--repo DIR] [--attoc PATH]\n  atto-index pr --pr N [--remote NAME] [--repo DIR] [--attoc PATH]\n  atto-index pr delta A_DB B_DB H_DB A_ID B_ID H_ID\n  atto-index pr candidate A_DB B_DB H_DB M_DB A_ID B_ID H_ID M_ID\n  atto-index update [ROOT] [--db PATH] [--attoc PATH] [--jobs N] [--force]
       Re-index only changed .atto units under ROOT (default .), delete removed ones.
   atto-index hist update [--repo DIR] [--db PATH] [--rev REF] [--max-commits N] [--generated PATTERN]...
   atto-index hist suspects PATH:LINE [--radius N] [--since REF] [--limit K] [--repo DIR] [--db PATH]
@@ -51,6 +64,13 @@ USAGE
         descendants TARGET | slice FILE:LINE [backward|forward] | effects TARGET
         actors [NAME] | impact TARGET | context TARGET [TASK] [MAX_TOKENS]
         similar QUERY [LIMIT] | vector-search QUERY [LIMIT]
+        differential-slice MAP_ID LEFT_RUN RIGHT_RUN SITE_ID
+        investigate-failure-auto MAP_ID RUN_ID
+        coverage-slice MAP_ID RUN_ID SITE_ID | investigate-failure MAP_ID RUN_ID SITE_ID
+        contract-inventory REQUEST_JSON
+        contract-evidence MAP_ID SITE_ID TEST_ID CONTRACT_ID
+        compare-runs MAP_ID LEFT_RUN RIGHT_RUN [AFTER]
+        fault-localization MAP_ID | site-test-evidence MAP_ID SITE_ID [AFTER]
         status [ROOT] | query SQL | aql QUERY
         vendored [ROOT]   (shared-stdlib copies pinned by vendor/atto-stdlib/lock.json)
   Default DB: ROOT/.atto/index/static.sqlite (ROOT = . for queries).
@@ -541,6 +561,7 @@ fn columnar_local(raw: &[String]) -> Result<Value, String> {
 
 fn run() -> Result<Value, String> {
     let raw: Vec<String> = std::env::args().skip(1).collect();
+    if raw.first().map(String::as_str) == Some("vector") { return vector_cli::run(&raw[1..]); }
     if raw.first().map(String::as_str)==Some("error-flow"){return error_flow_local(&raw);}
     if raw.first().map(String::as_str) == Some("serve")
         && raw.iter().any(|arg| arg == "--mcp")
@@ -991,6 +1012,24 @@ fn run() -> Result<Value, String> {
                     "atto_index_escape_explain",
                     json!({"owner":need(1,"OWNER")?,"allocation_id":need(2,"ALLOCATION_ID")?,"boundary":need(3,"BOUNDARY")?}),
                 ),
+                "differential-slice" => ("atto_index_differential_slice",json!({"map_id":need(1,"MAP_ID")?,"left_run":need(2,"LEFT_RUN")?,"right_run":need(3,"RIGHT_RUN")?,"semantic_id":need(4,"SITE_ID")?})),
+                "investigate-failure-auto" => ("atto_index_investigate_failure_auto",json!({"map_id":need(1,"MAP_ID")?,"run_id":need(2,"RUN_ID")?})),
+                "coverage-slice" | "investigate-failure" => (
+                    if cmd=="coverage-slice" {"atto_index_coverage_slice"} else {"atto_index_investigate_failure"},
+                    json!({"map_id":need(1,"MAP_ID")?,"run_id":need(2,"RUN_ID")?,"semantic_id":need(3,"SITE_ID")?})),
+                "contract-inventory" => {
+                    use std::io::Read;
+                    let mut bytes=Vec::new();
+                    std::fs::File::open(need(1,"REQUEST_JSON")?).map_err(|e|e.to_string())?
+                        .take(262145).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
+                    if bytes.len()>262144{return Err("contract inventory input exceeds byte budget".into());}
+                    let request:Value=serde_json::from_slice(&bytes).map_err(|e|e.to_string())?;
+                    return mcp::call_tool(&store,None,"atto_index_contract_inventory",&request);
+                }
+                "contract-evidence" => ("atto_index_contract_evidence",json!({"map_id":need(1,"MAP_ID")?,"semantic_id":need(2,"SITE_ID")?,"test_id":need(3,"TEST_ID")?,"contract_id":need(4,"CONTRACT_ID")?})),
+                "compare-runs" => ("atto_index_compare_runs",json!({"map_id":need(1,"MAP_ID")?,"left_run":need(2,"LEFT_RUN")?,"right_run":need(3,"RIGHT_RUN")?,"after":p(4).map(|v|v.parse::<i64>()).transpose().map_err(|e|e.to_string())?.unwrap_or(-1)})),
+                "fault-localization" => ("atto_index_fault_localization",json!({"map_id":need(1,"MAP_ID")?})),
+                "site-test-evidence" => ("atto_index_site_test_evidence",json!({"map_id":need(1,"MAP_ID")?,"semantic_id":need(2,"SITE_ID")?,"after":p(3).unwrap_or_default()})),
                 "coverage-manifest" => ("atto_index_coverage_manifest", json!({})),
                 "coverage-maps" => ("atto_index_coverage_maps", json!({})),
                 "coverage-links" => (
