@@ -6,10 +6,13 @@ pub mod ballot_allocator;
 pub mod config;
 pub mod durable_acceptor;
 pub mod ledger;
+
 pub mod phase_one;
 pub mod quorum_acceptor;
 pub mod signed_acceptor;
 pub mod signed_decision;
+
+pub mod kubernetes;
 
 pub mod runtime;
 pub mod telemetry;
