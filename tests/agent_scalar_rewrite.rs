@@ -30,7 +30,7 @@ fn rejects_mismatch_even_with_recomputed_digest(){
     let r=fixture();
     for (key,value) in [("state",json!("DIFFERENT_PROJECTION_OR_GUEST")),("cfg_equal",json!(false)),("guest_equal",json!(false)),
         ("after_cfg_sha256",json!("d".repeat(64))),("after_source_sha256",json!("d".repeat(64))),
-        ("mode",json!("other")),("can_apply_fixes",json!(true)),("compliance",json!("PASS")),("compiler_git_sha",json!("d".repeat(40))]{
+        ("mode",json!("other")),("can_apply_fixes",json!(true)),("compliance",json!("PASS")),("compiler_git_sha",json!("d".repeat(40)))]{
         let mut b=r.clone();b["receipt"][key]=value;pin(&mut b);assert!(correlate(&b).is_err(),"{key}");
     }
     let mut b=r.clone();b["after_source"]=json!("changed");assert!(correlate(&b).is_err());

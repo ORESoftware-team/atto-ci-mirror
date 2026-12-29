@@ -39,7 +39,7 @@ fn rejects_invalid_edits_and_stale_source() {
     for (key,value) in [
         ("start_byte",json!(1)),("end_byte",json!(8)),("start_byte",json!(8)),
         ("end_byte",json!(999)),("start_byte",json!(-1)),("expected_text",json!("old")),
-        ("replacement",json!("bad")),("replacement",json!("\u0000")),("replacement",json!("x".repeat(65536)))
+        ("replacement",json!("bad")),("replacement",json!("\u{0}")),("replacement",json!("x".repeat(65536)))
     ] {
         let mut b=r.clone();b["edits"][0][key]=value;
         assert!(preview(&b).is_err(),"{key}");
