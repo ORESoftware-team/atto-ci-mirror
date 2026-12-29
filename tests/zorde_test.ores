@@ -280,6 +280,7 @@ pub fnc run_zorde_tests(): void {
   ).is_err(), "direct Zorde parse must reject a 21-byte int64 lexeme");
   // Exact-int and compiler descriptor entrypoints must not evade the
   // shared direct scalar budget even when registry lookup is bypassed.
+  // Fresh owned inputs: do not reuse lists passed to earlier constructors.
   val List<int> oversized_number_again = new List<int>();
   payload_index = 0;
   loop do

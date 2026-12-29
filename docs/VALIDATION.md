@@ -21,6 +21,38 @@ Each validation error should carry:
 
 Do not retain entire untrusted payloads in error objects.
 
+## Restricted email shape admission
+
+`is_email` and `zorde_email()` recognize a conservative ASCII dot-atom
+local part and DNS-like hostname labels, each limited to 63 bytes. Dot atoms
+must not contain unsupported punctuation or leading, trailing or repeated
+dots. Quoted local parts, internationalized mailboxes and complete RFC email
+syntax are out of scope. Validation is **not** proof of mailbox ownership,
+deliverability or authorization.
+
+## Direct validator request-work budgets
+
+Standalone `is_email` and `is_url` calls first reject over-budget byte
+sequences (**254** and **8,192 bytes** respectively), before any full-buffer
+ASCII scan. This is required even for caller-created dynamic values that
+have bypassed document decoder/graph preflight budgets. Checks are deliberately
+sequential, not dependent on compiler short-circuit evaluation.
+The limits are request-work bounds, not sender identity, URL destination
+authorization, DNS validation, or immutable type proofs.
+
+## Restricted HTTP(S) URL authority admission
+
+The `is_url`/`zorde_url` checker recognizes only an explicitly
+restricted ASCII absolute HTTP(S) URL shape. It rejects userinfo,
+backslashes, ambiguous/empty authority, malformed DNS-like host labels,
+noncanonical bracketed IPv6, unsupported IPv6 zone or dotted tails, and
+non-numeric/zero/out-of-range ports. Host labels have a 63-byte limit,
+DNS-like hostnames a 253-byte limit, and total input a 8,192-byte limit.
+Any syntactically accepted URL remains untrusted: this is not a complete
+RFC 3986/WHATWG parser, IP address authorization, DNS pinning, or SSRF
+protection. Consumers must apply separate URL normalization, destination
+allowlists and post-DNS resolution IP/routing policies.
+
 ## Core rules
 
 Presence:
@@ -80,51 +112,42 @@ compiler-minted with inaccessible constructors, no forged casts/subclasses,
 frozen/owned nested graph, schema digest/version/generation binding, and
 lifetime-safe actor/FFI/hot-reload transitions. Dynamic results are not that.
 
-## Aggregate object key budget
+## Checked dynamic wire-graph preflight (experimental)
 
-The root object validator independently caps schema and input object keys
-at 4,096 fields, 65,536 bytes per key and 1,048,576 bytes in aggregate per
-object. The aggregate length-only precheck precedes UTF-8 scans and hash
-bucket construction. Publicly constructed schemas and Values are subject
-to the same checks at validation. This is not a recursive graph budget,
-schema immutability guarantee or a bound on collision-comparison work.
-Native execution of these new boundary cases is required.
+Directly constructed `Value` trees bypass all JSON/CBOR/MessagePack decoder
+limits and well-formedness checks. Before returning `Ok(Value)`, the two
+dynamic checked validators now inspect the **entire active-kind graph** using
+an iterative, bounded queue: at most 65,536 visited nodes, at most 64 nested
+container edges, and at most 16,777,216 inspected payload/key bytes.
+Oversized or invalid trees return a payload-free `invalid_value_tree`
+`ValidationReport` and never return `Ok`.
 
-## Checked dynamic graph structural preflight
+The walk checks wire kinds (0..8), numeric JSON lexemes, UTF-8 strings and
+object keys, **0..255 octets for raw binary and extension payloads**, duplicate
+object keys at every depth, child arrays, object values, and both map keys
+<<<<<<< HEAD
+and values. It does **not** recursively apply an arbitrary
+=======
+and values. Every object, including nested open-schema objects, must stay
+within a **1 MiB aggregate key-byte limit**. General maps also reject
+semantically duplicate keys, including deeply equal reordered object keys.
+After the full wire graph is checked, the map-key equality pass uses
+hash buckets with a **256-comparison operation-wide limit**, rejecting
+collision-heavy values instead of performing unbounded deep equality.
 
-Checked value and object admission now walk the active payload graph before
-schema-rule validation. Limits: 65,536 node occurrences, root depth zero with
-maximum depth 64, 16 MiB cumulative active payload bytes, and the per-object
-key limits above. Map keys and values count separately. Repeated references
-are charged per occurrence; cycles cannot make the bounded walk infinite.
-Unknown kinds, malformed numeric lexemes, invalid UTF-8, and non-octet raw
-binary/extension payloads fail closed with a payload-free invalid_value_tree
-report. Nested text-object and general-map duplicate keys are denied. General-map
-key hashing and equality run only after the entire active graph passes
-structural validation. A single 1,000,000-credit logical meter and 16,384
-candidate ceiling span all general maps and all unique-array rules in
-one validation operation; incomplete hashes or comparisons deny admission.
-Conservative uniqueness estimates also accumulate across fields. Resource
-refusals stop field traversal even with fail_fast disabled. This does not validate inactive slots, meter every schema lookup
-or prove physical heap bounds, ownership or metadata authenticity. Native
-tests remain required; exact cumulative structural-byte boundary tests
-are pending.
+It does **not** recursively apply an arbitrary
+>>>>>>> origin/main
+object or element schema, authenticate an authoring authority or freeze the
+returned mutable `Value`. Higher-level typed schema validation and
+immutable compiler-minted `Valid<T, SchemaId>` remain separate release gates.
+The quota is deliberately enforced on the direct checked APIs, not claimed
+for all lower-level report-only validators or all decoder paths. A caller must
+not rely on report-only validation as an authoritative trust boundary.
 
-## Schema builder ownership and explicit refusal
-
-Use `object_schema_checked(fields, reject_unknown_fields)` when constructing
-dynamic schemas. It checks the field count, per-key and aggregate key-byte
-limits before allocating copies, detaches the field list and each key buffer,
-and validates the detached schema. Invalid input returns a payload-free
-`Err(ValidationReport)`. The old `object_schema` adapter preserves its
-signature and returns an invalid UTF-8 sentinel on refusal, never an empty
-permissive schema. The sentinel itself is mutable, not a sealed capability.
-
-This is builder-input detachment, not deep freezing: the returned
-`ObjectSchema.fields` and key lists can still be deliberately mutated.
-Every validation rechecks schema validity. Callers must enforce actor-local
-ownership and must not treat dynamic success as a compiler-minted proof.
-Native execution and independent ownership review remain release gates.
+The preflight does not preserve/prove graph identity, schema freshness or
+alias stability. Revalidate on later trust boundaries until ownership and
+schema provenance are enforced by the compiler/loader. No native compiler
+test result is implied merely by the presence of guest-source regressions.
 
 ## Schema-bound decoder policy
 
@@ -178,6 +201,27 @@ Error reports are bounded by `ValidationOptions.max_errors`, and validation erro
 Pattern/regex engines, custom validator registries, cross-field rules, and compiler-generated nested typed validators remain integration work. They should lower into the same `ValidationReport` model instead of creating format-specific validation systems.
 
 
+## Object-schema builder ownership
+
+`object_schema(fields, reject_unknown_fields)` snapshots the caller-supplied
+field collection and each field's UTF-8 key-byte list. Mutating the original
+builder list or key buffers afterward must not change which field the schema
+requires. The constructor checks field count, **65,536 bytes per key**, and
+**1,048,576 total key bytes** before copying. The same aggregate budget is
+enforced independently when validating directly constructed `ObjectSchema`
+instances or untrusted dynamic object `Value` keys; bypassing the builder
+cannot bypass the quota. Checks use subtraction from the remaining allowance
+to avoid overflow. Over-limit builder input yields an invalid-schema sentinel;
+it must never become an empty, weakened, or partially copied usable schema.
+
+This is builder-input detachment, **not** an immutable schema or a trusted
+validation proof. `ObjectSchema.fields` and its nested lists remain publicly
+mutable, and the dynamic `Result<Value, ValidationReport>` still contains a
+mutable `Value`. Do not share mutable schemas between actors or cache
+validation successes as `Valid<T, SchemaId>`. Compiler-backed ownership,
+deep freezing, nominal authority, and complete wire-graph verification are
+separate release gates.
+
 ## Oreslang `with` numeric refinement integration (staged exact-int kernel)
 
 The compiler/shared contract normalizes all three spellings to the **same**
@@ -217,8 +261,8 @@ schema fingerprint **never** mint compiler-authoritative
 `with` parsing, static implication and checked-constructor codegen,
 trusted schema-identity admission, generated decode-time dispatch, and
 Java/LLVM executable parity are still pending. The existing
-`validate_value_checked` / `ValidValue` path is an ordinary dynamic
-validation report wrapper, not a substitute for the reserved proof type.
+`validate_value_checked` API returns an ordinary dynamic `Value` after
+checking, not a substitute for the reserved proof type.
 Do not silently lower a refined `int` to plain `int` or route exact bounds
 through float-based `number_rule`; fail compilation instead until typed
 end-to-end lowering is verified.
@@ -262,25 +306,3 @@ The validator does not mint typed `Valid<T,S>`, dispatch automatically from
 guest `with` syntax, or claim verified runtime/compiler acceptance.
 Compiler-generated schema-identity admission and end-to-end Java/LLVM
 refined type checking remain separate release gates.
-
-## Bounded graph and uniqueness admission (2026-11-25 candidate)
-
-Both report-only and checked dynamic validation enter the same occurrence-based
-structural preflight; checked wrappers reuse the report result rather than
-scanning the tree twice. Nested malformed values and duplicate object keys
-cannot hide behind any_rule or open schemas. Structural denials return
-invalid_value_tree (including some formerly root-specific errors; review
-compatibility before release). This is a bounded expanded tree, not an identity
-preserving graph codec. Cyclic inputs are refused by depth or occurrence limits;
-shared acyclic subgraphs are charged for every expanded occurrence.
-
-Unique-items now ports the metered primitives from #30. One operation-local
-ValueWorkFuel is shared by all candidate hashes and comparisons, with a separate
-conservative structural cost limit and collision-attempt limit. Incomplete
-hash/equality is a validation error, never a successful hash or false equality.
-Compatibility value_hash and value_deep_equal remain unchanged for existing
-trusted callers; they are not certified untrusted-graph APIs. The meter is not
-a wall-clock quota, and the current code does not mint authoritative Valid<T>.
-Root/schema key lookup fuel, general-map duplicate semantics, true identity-aware
-cycle diagnostics, stable graph snapshots, and cross-backend AOT tests remain gates.
-Native guest execution remains NOT_EXECUTED until exact-head compiler evidence.
