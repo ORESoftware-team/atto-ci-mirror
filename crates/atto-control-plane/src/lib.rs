@@ -7,6 +7,7 @@ pub mod durable_acceptor;
 pub mod ledger;
 pub mod quorum_acceptor;
 pub mod runtime;
+pub mod telemetry;
 pub mod runtime_inventory;
 pub mod ui;
 
