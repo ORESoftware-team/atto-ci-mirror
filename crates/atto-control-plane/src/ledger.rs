@@ -20,7 +20,11 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+#[path = "desired_scale.rs"]
+pub mod desired_scale;
+
 const SCHEMA_VERSION: i64 = 4;
+
 const MAX_SUMMARY_BYTES: usize = 512;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -460,6 +464,7 @@ impl OperationLedger {
                 )?;
             }
         }
+        desired_scale::initialize(&connection)?;
         Ok(Self {
             connection: Mutex::new(connection),
         })

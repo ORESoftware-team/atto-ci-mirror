@@ -3,9 +3,14 @@
 pub mod api;
 pub mod auth;
 pub mod config;
+pub mod durable_acceptor;
 pub mod ledger;
 pub mod kubernetes;
+pub mod quorum_acceptor;
+
 pub mod runtime;
+pub mod telemetry;
+pub mod runtime_inventory;
 pub mod ui;
 
 use std::sync::Arc;
