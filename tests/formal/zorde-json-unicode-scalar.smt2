@@ -1,5 +1,5 @@
 ; Arithmetic model of JSON hex escape accumulation and UTF-16 surrogate pairs.
-; Source correspondence: src/json/json.ores hex_value/read_hex4/parse_string.
+; Source correspondence: src/json/json.atto hex_value/read_hex4/parse_string.
 ; No lexer, allocator, or compiled guest refinement is claimed.
 (set-logic QF_LIA)
 (declare-const b Int)

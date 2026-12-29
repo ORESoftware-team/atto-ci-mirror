@@ -11,7 +11,7 @@
     {
       "repository": "atto-lang/atto-serialization-and-validation",
       "head": "de2da6efbd830918561502fa44136cced98c4bec",
-      "path": "tests/json_test.ores"
+      "path": "tests/json_test.atto"
     }
   ],
   "formal_model": {

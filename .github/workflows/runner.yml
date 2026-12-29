@@ -1,7 +1,7 @@
 name: Test runner contracts
 on:
   push:
-    branches: [main, "hardening/**"]
+    branches: [main, "hardening/**", "fix/map-key-collision-work-budget-v2-20261103"]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -30,6 +30,11 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact checkout
+        run: |
+          test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha || github.sha }}'
+          git rev-parse HEAD 'HEAD^{tree}'
       - name: Verify exact runner-contract source head
         shell: bash
         env:
@@ -44,7 +49,9 @@ jobs:
             bash -n "$script"
           done < <(find scripts -type f -name '*.sh' -print0)
       - name: Verify native import/export closure
-        run: bash scripts/check-exports.sh
+        run: |
+          bash scripts/check-exports.sh
+          bash scripts/test-check-exports.sh
       - name: Verify runner failure and invocation contracts
         run: bash scripts/test-runner.sh
   # Does not use private cross-org carriers. An administrator must separately

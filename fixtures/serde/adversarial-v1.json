@@ -3,8 +3,8 @@
   "note": "Authored shared vectors only. The manifest is not executed-native-guest evidence. Expected codes are normative expectations requiring guest verification.",
   "guest_entrypoint": "tests/main.ores",
   "source_suites": {
-    "json": "tests/json_test.ores",
-    "messagepack": "tests/messagepack_test.ores"
+    "json": "tests/json_test.atto",
+    "messagepack": "tests/messagepack_test.atto"
   },
   "cases": [
     {

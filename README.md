@@ -52,6 +52,9 @@ Portable structured serialization, typed validation and deterministic compatibil
 
 Before an authorized transfer, coordinate in [migration issue #26](https://github.com/ores-truffle-oreslang/.github/issues/26) and review the authorized runbook. Record source/target administrators, numeric ID, exact SHA/tree, history, visibility, access, rulesets, open PRs/issues, releases, packages, consumers, CI/billing/runners, secrets, deploy keys, apps, webhooks, Pages and rollback ownership. Verify unchanged ID/history/tree and restored controls afterward; execute exact-head tests before changing consumers. Zero-step jobs are NOT_EXECUTED; host-only and source-free checks do not certify compiled guest execution or production capabilities.
 
+## Codec hardening
+
+- [Dynamic map-key complexity budget](docs/MAP_KEY_COMPLEXITY_BUDGET.md) — candidate native codec contract; consult exact-head execution evidence before claiming support.
 ## Actor DATA host references
 
 See [bounded Rust reference models](docs/ACTOR_DATA_HOST_REFERENCES.md). These are host test artifacts, not production codecs or compiled AttoLang guest support.

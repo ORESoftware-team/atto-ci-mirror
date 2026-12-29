@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "fixtures/serde/adversarial-v1.json"
-SUITES = {"json": "tests/json_test.ores", "messagepack": "tests/messagepack_test.ores"}
+SUITES = {"json": "tests/json_test.atto", "messagepack": "tests/messagepack_test.atto"}
 
 
 def strip_comments(source: str) -> str:

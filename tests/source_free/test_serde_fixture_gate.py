@@ -25,8 +25,8 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
         self.paths = (
             "fixtures/serde/adversarial-v1.json",
             "tests/main.ores",
-            "tests/json_test.ores",
-            "tests/messagepack_test.ores",
+            "tests/json_test.atto",
+            "tests/messagepack_test.atto",
         )
         for name in self.paths:
             target = self.root / name
@@ -67,7 +67,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
 
     def test_json_typed_error_code_tampering_rejected(self):
         self.rewrite(
-            "tests/json_test.ores",
+            "tests/json_test.atto",
             'leading_zero_detail.error.code == "invalid_number"',
             'leading_zero_detail.error.code == "wrong_code"',
         )
@@ -76,7 +76,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
 
     def test_messagepack_error_code_with_numeric_suffix_rejected(self):
         self.rewrite(
-            "tests/messagepack_test.ores",
+            "tests/messagepack_test.atto",
             'new List<int>(217, 2, 192, 175), "invalid_utf8"',
             'new List<int>(217, 2, 192, 175), "wrong_code"',
         )
@@ -85,7 +85,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
 
     def test_json_typed_bytes_tampering_rejected(self):
         self.rewrite(
-            "tests/json_test.ores",
+            "tests/json_test.atto",
             "val DecodeAttempt leading_zero_detail = imports::decode_attempt(\n    new List<int>(48, 49)",
             "val DecodeAttempt leading_zero_detail = imports::decode_attempt(\n    new List<int>(48, 50)",
         )
@@ -99,7 +99,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
 
     def test_missing_positive_assertion_rejected(self):
         self.rewrite(
-            "tests/messagepack_test.ores",
+            "tests/messagepack_test.atto",
             "require_true(!array16_exact.is_err()",
             "require_true(array16_exact.is_err()",
         )
@@ -118,7 +118,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
 
     def test_commented_out_result_assertion_is_not_admitted(self):
         self.rewrite(
-            "tests/messagepack_test.ores",
+            "tests/messagepack_test.atto",
             "  imports::require_true(!array16_exact.is_err()",
             "  // require_true(!array16_exact.is_err()",
         )
@@ -127,7 +127,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
 
     def test_commented_out_typed_diagnostic_is_not_admitted(self):
         self.rewrite(
-            "tests/messagepack_test.ores",
+            "tests/messagepack_test.atto",
             '  require_messagepack_error(new List<int>(217, 2, 192, 175), "invalid_utf8");',
             '  // require_messagepack_error(new List<int>(217, 2, 192, 175), "invalid_utf8");',
         )
@@ -142,21 +142,21 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
             self.verify()
 
     def test_wrong_decoder_namespace_is_not_admitted(self):
-        self.rewrite("tests/json_test.ores",
+        self.rewrite("tests/json_test.atto",
                      "trailing_comma = imports::decode_default(",
                      "trailing_comma = other::decode_default(")
         with self.assertRaises(ValueError):
             self.verify()
 
     def test_unterminated_block_comment_is_rejected(self):
-        path = self.root / "tests/messagepack_test.ores"
+        path = self.root / "tests/messagepack_test.atto"
         path.write_text(path.read_text() + "\n/* unterminated")
         with self.assertRaises(ValueError):
             self.verify()
 
     def test_comment_tokens_inside_string_literals_are_preserved(self):
         self.rewrite(
-            "tests/json_test.ores",
+            "tests/json_test.atto",
             '"JSON second root value must reject"',
             '"JSON // second /* root */ value must reject"',
         )
@@ -165,7 +165,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
 
     def test_wrong_positive_value_in_guest_is_rejected(self):
         self.rewrite(
-            "tests/messagepack_test.ores",
+            "tests/messagepack_test.atto",
             "array16_decoded.value.array_value[1].number_lexeme[0], 50",
             "array16_decoded.value.array_value[1].number_lexeme[0], 51",
         )
@@ -174,7 +174,7 @@ class SerdeSourceFixtureGateTests(unittest.TestCase):
 
     def test_commented_positive_value_assertion_is_rejected(self):
         self.rewrite(
-            "tests/messagepack_test.ores",
+            "tests/messagepack_test.atto",
             "  imports::require_int(map16_decoded.value.map_value[0].value.number_lexeme[0], 50",
             "  // require_int(map16_decoded.value.map_value[0].value.number_lexeme[0], 50",
         )

@@ -34,8 +34,10 @@ while IFS= read -r -d '' file; do
     if [[ "$module" == "ores.std/testing" && "$file" == "$repo_root/tests/test_std_harness_regressions.ores" ]]; then
       external=1
     else
-      if [[ "$module" == *.ores ]]; then
+      if [[ "$module" == *.ores || "$module" == *.atto ]]; then
         target="$(dirname "$file")/$module"
+      elif [[ -f "$(dirname "$file")/$module.atto" ]]; then
+        target="$(dirname "$file")/$module.atto"
       else
         target="$(dirname "$file")/$module.ores"
       fi
@@ -73,6 +75,6 @@ while IFS= read -r -d '' file; do
       fi
     done
   done < "$file"
-done < <(find "$repo_root/src" "$repo_root/tests" -type f -name '*.ores' -print0)
+done < <(find "$repo_root/src" "$repo_root/tests" -type f \( -name '*.ores' -o -name '*.atto' \) -print0)
 printf 'checked %s local imported native declarations; external compiler verification pending=%s; violations=%s\n' "$checked" "$external_pending" "$errors"
 if [[ "$errors" -ne 0 ]]; then exit 1; fi
