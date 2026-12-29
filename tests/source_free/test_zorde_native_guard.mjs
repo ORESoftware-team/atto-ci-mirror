@@ -78,6 +78,7 @@ test('native manifest covers exact recursive Zorde guest import closure',()=>{
   const expected=[
     'src/core/unicode_transition.ores',
     'src/core/utf8.ores','src/core/utf8_scalar.ores','src/core/value.ores',
+    'src/core/bytes.ores','src/core/utf8.ores','src/core/utf8_scalar.ores','src/core/value.ores',
     'src/validation/validation.ores',
     'src/zorde/compiled_registry.ores','src/zorde/refinement_descriptor.ores',
     'src/zorde/scalar.ores','src/zorde/scalar_core.ores','src/zorde/zorde.ores',
