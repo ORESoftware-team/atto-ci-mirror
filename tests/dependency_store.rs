@@ -1,29 +1,55 @@
+
 use atto_index::{dependency_store::{current,publish,capture_fact_digest},dependencies::{Manifest,Entry,Fingerprints,Dependency,Dimension},facts,ingest::{PreparedUnit,apply_refresh_with_identity},store::Store,update::hex_sha256};
+
 use std::collections::BTreeSet;
-fn fixture(name:&str,source:&str)->PreparedUnit{
-    let unit=facts::parse(&std::fs::read_to_string(format!("tests/fixtures/{name}")).unwrap()).unwrap();
-    let source=std::fs::read_to_string(format!("tests/fixtures/src/{source}")).unwrap();
-    PreparedUnit{unit,size:source.len() as i64,source,mtime_ns:1}
+fn fixture(name: &str, source: &str) -> PreparedUnit {
+    let unit =
+        facts::parse(&std::fs::read_to_string(format!("tests/fixtures/{name}")).unwrap()).unwrap();
+    let source = std::fs::read_to_string(format!("tests/fixtures/src/{source}")).unwrap();
+    PreparedUnit {
+        unit,
+        size: source.len() as i64,
+        source,
+        mtime_ns: 1,
+    }
 }
-fn manifest(s:&Store)->Manifest{
-    let mut st=s.conn.prepare("SELECT key FROM functions").unwrap();
-    let mut result=st.query_map([],|r|r.get::<_,String>(0)).unwrap().map(|r|{
-        let id=r.unwrap();let f=Fingerprints::new(id.as_bytes(),b"body",b"analysis");
-        (id,Entry{fingerprints:f,dependencies:BTreeSet::new()})
-    }).collect::<Manifest>();
-    add_known_calls(s,&mut result);
+fn manifest(s: &Store) -> Manifest {
+    let mut st = s.conn.prepare("SELECT key FROM functions").unwrap();
+    let mut result = st
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(|r| {
+            let id = r.unwrap();
+            let f = Fingerprints::new(id.as_bytes(), b"body", b"analysis");
+            (
+                id,
+                Entry {
+                    fingerprints: f,
+                    dependencies: BTreeSet::new(),
+                },
+            )
+        })
+        .collect::<Manifest>();
+    add_known_calls(s, &mut result);
     result
 }
-fn add_known_calls(s:&Store,m:&mut Manifest){
+fn add_known_calls(s: &Store, m: &mut Manifest) {
     let mut st=s.conn.prepare("SELECT DISTINCT c.fn,c.callee FROM calls c JOIN functions f ON f.key=c.callee WHERE c.call_kind='call' AND c.certainty='EXACT'").unwrap();
-    let rows=st.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap();
-    for row in rows{
-        let (owner,target)=row.unwrap();
-        let consumed=m[&target].fingerprints.interface.clone();
-        m.get_mut(&owner).unwrap().dependencies.insert(Dependency{target,dimension:Dimension::Interface,consumed});
+    let rows = st
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        .unwrap();
+    for row in rows {
+        let (owner, target) = row.unwrap();
+        let consumed = m[&target].fingerprints.interface.clone();
+        m.get_mut(&owner).unwrap().dependencies.insert(Dependency {
+            target,
+            dimension: Dimension::Interface,
+            consumed,
+        });
     }
 }
 #[test]
+
 fn persistent_manifest_freshness_and_no_rewrites(){
     let mut s=Store::open_memory().unwrap();
     let cfg=hex_sha256(b"config");
@@ -39,9 +65,18 @@ fn persistent_manifest_freshness_and_no_rewrites(){
     assert_eq!(current(&s).unwrap().unwrap().manifest,m);
     s.conn.execute_batch("CREATE TRIGGER forbid_update BEFORE UPDATE ON dep_declaration_v1 BEGIN SELECT RAISE(ABORT,'unchanged declaration rewritten'); END; CREATE TRIGGER forbid_delete BEFORE DELETE ON dep_declaration_v1 BEGIN SELECT RAISE(ABORT,'unchanged declaration deleted'); END;").unwrap();
     assert_eq!(publish(&mut s,1,&cfg,&facts,&m,&BTreeSet::new()).unwrap().rewritten,0);
+
     // Fact changes make old manifests unusable even when the function keys match.
-    apply_refresh_with_identity(&mut s,1,&[fixture("pay_v2.jsonl","pay_v2.atto")],&[],Some("config")).unwrap();
+    apply_refresh_with_identity(
+        &mut s,
+        1,
+        &[fixture("pay_v2.jsonl", "pay_v2.atto")],
+        &[],
+        Some("config"),
+    )
+    .unwrap();
     assert!(current(&s).is_err());
+
     let next_facts=capture_fact_digest(&s).unwrap();
     let mut next=manifest(&s);
     for (id,e) in &mut next{if let Some(old)=m.get(id){*e=old.clone();}}
@@ -65,10 +100,12 @@ fn rejects_missing_and_stale_dependency_and_wrong_configuration(){
     assert!(publish(&mut s,1,&hex_sha256(b"other"),&facts,&m,&all).is_err());
     m.get_mut(&id).unwrap().dependencies.insert(Dependency{target:"src/missing.atto::fn/0".into(),dimension:Dimension::Interface,consumed:"0".repeat(64)});
     assert!(publish(&mut s,1,&cfg,&facts,&m,&all).is_err());
+
     assert!(current(&s).unwrap().is_none());
 }
 
 #[test]
+
 fn exact_direct_call_cannot_be_omitted_from_manifest(){
     let mut s=Store::open_memory().unwrap();
     apply_refresh_with_identity(&mut s,0,&[fixture("pay.jsonl","pay.atto")],&[],Some("config")).unwrap();
@@ -83,14 +120,20 @@ fn exact_direct_call_cannot_be_omitted_from_manifest(){
     assert!(current(&s).unwrap().is_none());
     publish(&mut s,1,&cfg,&facts,&m,&all).unwrap();
     assert_eq!(current(&s).unwrap().unwrap().manifest,m);
+
     // Simulate a malformed previously persisted manifest. Readers must
     // detect the omitted edge too, not just trust the generation number.
-    s.conn.execute("DELETE FROM dep_consumed_v1 WHERE owner=?1 AND target=?2 AND dimension='interface'",
-        rusqlite::params![owner,dep.target]).unwrap();
+    s.conn
+        .execute(
+            "DELETE FROM dep_consumed_v1 WHERE owner=?1 AND target=?2 AND dimension='interface'",
+            rusqlite::params![owner, dep.target],
+        )
+        .unwrap();
     assert!(current(&s).is_err());
 }
 
 #[test]
+
 fn same_generation_and_configuration_do_not_identify_different_facts(){
     let mut a=Store::open_memory().unwrap();let mut b=Store::open_memory().unwrap();
     apply_refresh_with_identity(&mut a,0,&[fixture("pay.jsonl","pay.atto")],&[],Some("config")).unwrap();
@@ -291,4 +334,5 @@ fn combined_publication_pins_reader_and_rejects_stale_writer() {
     assert_eq!(reopened.generation().unwrap(), 2);
     assert_eq!(capture_fact_digest(&reopened).unwrap(), after);
     assert_eq!(current(&reopened).unwrap().unwrap(), fresh);
+
 }
