@@ -47,10 +47,10 @@ pub fnc run_messagepack_tests(): void {
   val Result<List<int>, EncodeError> user_encoded = imports::encode(rt borrow user_wire, imports::default_encode_options());
   imports::require_true(!user_encoded.is_err(), "User MessagePack object must encode");
   val List<int> user_bytes = user_encoded.unwrap();
-  imports::require_int(user_bytes.length, user_golden.length, "User MessagePack golden length");
+  imports::require_int(user_bytes.size, user_golden.size, "User MessagePack golden length");
   let int user_index = 0;
   loop do
-    if user_index >= user_golden.length then
+    if user_index >= user_golden.size then
       break;
     fi
     imports::require_int(user_bytes[user_index], user_golden[user_index], "User MessagePack golden byte");
@@ -59,7 +59,7 @@ pub fnc run_messagepack_tests(): void {
   val Result<DecodedValue, DecodeError> user_decoded = imports::decode(user_bytes, imports::default_decode_options());
   imports::require_true(!user_decoded.is_err(), "User MessagePack golden must decode");
   val DecodedValue user_value = user_decoded.unwrap();
-  imports::require_int(user_value.consumed, user_golden.length, "User MessagePack full frame");
+  imports::require_int(user_value.consumed, user_golden.size, "User MessagePack full frame");
   imports::require_true(imports::value_deep_equal(user_wire, user_value.value), "User MessagePack exact logical roundtrip");
 
   val Result<DecodedValue, DecodeError> user_duplicate = imports::decode(
@@ -115,7 +115,7 @@ pub fnc run_messagepack_tests(): void {
     imports::default_decode_options()
   );
   imports::require_true(fixed.is_err() == false, "MessagePack fixarray should decode");
-  imports::require_int(fixed.unwrap().value.array_value.length, 3, "MessagePack fixarray length");
+  imports::require_int(fixed.unwrap().value.array_value.size, 3, "MessagePack fixarray length");
 
   // { 1: 2 } is a general MessagePack map, not a JSON-shaped object.
   val Result<DecodedValue, DecodeError> general_map = imports::decode(
@@ -125,7 +125,7 @@ pub fnc run_messagepack_tests(): void {
   imports::require_true(general_map.is_err() == false, "MessagePack integer-key map must decode");
   val DecodedValue general = general_map.unwrap();
   imports::require_int(general.value.kind, 8, "integer-key MessagePack map kind");
-  imports::require_int(general.value.map_value.length, 1, "integer-key MessagePack map size");
+  imports::require_int(general.value.map_value.size, 1, "integer-key MessagePack map size");
 
   val Result<List<int>, EncodeError> general_map_encoded = imports::encode(
     general.value,
@@ -148,7 +148,7 @@ pub fnc run_messagepack_tests(): void {
   val Result<DecodedValue, DecodeError> first_wins = imports::decode(rt borrow duplicate_map, duplicate_first);
   imports::require_true(!first_wins.is_err(), "MessagePack first-wins duplicate policy must decode");
   val DecodedValue first_value = first_wins.unwrap();
-  imports::require_int(first_value.value.map_value.length, 1, "MessagePack first-wins must keep one entry");
+  imports::require_int(first_value.value.map_value.size, 1, "MessagePack first-wins must keep one entry");
   imports::require_int(first_value.value.map_value[0].value.number_lexeme[0], 50, "MessagePack first-wins must preserve first value");
 
   val DecodeOptions duplicate_last = new DecodeOptions(
@@ -157,7 +157,7 @@ pub fnc run_messagepack_tests(): void {
   val Result<DecodedValue, DecodeError> last_wins = imports::decode(rt borrow duplicate_map, duplicate_last);
   imports::require_true(!last_wins.is_err(), "MessagePack last-wins duplicate policy must decode");
   val DecodedValue last_value = last_wins.unwrap();
-  imports::require_int(last_value.value.map_value.length, 1, "MessagePack last-wins must keep one entry");
+  imports::require_int(last_value.value.map_value.size, 1, "MessagePack last-wins must keep one entry");
   imports::require_int(last_value.value.map_value[0].value.number_lexeme[0], 51, "MessagePack last-wins must preserve last value");
 
   val int min_int = -9223372036854775807 - 1;
@@ -309,7 +309,7 @@ pub fnc run_messagepack_tests(): void {
   );
   imports::require_true(!array16_exact.is_err(), "MessagePack complete array16 must still decode");
   val DecodedValue array16_decoded = array16_exact.unwrap();
-  imports::require_int(array16_decoded.value.array_value.length, 2, "MessagePack array16 length");
+  imports::require_int(array16_decoded.value.array_value.size, 2, "MessagePack array16 length");
   imports::require_int(array16_decoded.value.array_value[0].kind, 2, "MessagePack array16 first integer kind");
   imports::require_int(array16_decoded.value.array_value[0].number_lexeme[0], 49, "MessagePack array16 first value");
   imports::require_int(array16_decoded.value.array_value[1].kind, 2, "MessagePack array16 second integer kind");
@@ -322,7 +322,7 @@ pub fnc run_messagepack_tests(): void {
   imports::require_true(!map16_exact.is_err(), "MessagePack complete map16 must still decode");
   val DecodedValue map16_decoded = map16_exact.unwrap();
   imports::require_int(map16_decoded.value.kind, 8, "MessagePack map16 general map kind");
-  imports::require_int(map16_decoded.value.map_value.length, 1, "MessagePack map16 length");
+  imports::require_int(map16_decoded.value.map_value.size, 1, "MessagePack map16 length");
   imports::require_int(map16_decoded.value.map_value[0].key.kind, 2, "MessagePack map16 key integer kind");
   imports::require_int(map16_decoded.value.map_value[0].key.number_lexeme[0], 49, "MessagePack map16 key");
   imports::require_int(map16_decoded.value.map_value[0].value.kind, 2, "MessagePack map16 value integer kind");

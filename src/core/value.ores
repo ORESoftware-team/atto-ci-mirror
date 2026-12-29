@@ -250,13 +250,13 @@ pub fnc value_map(List<MapEntry> entries): Value {
 }
 
 pub fnc bytes_equal(List<int> left, List<int> right): bool {
-  if left.length != right.length then
+  if left.size != right.size then
     return false;
   fi
 
   let int i = 0;
   loop do
-    if i >= left.length then
+    if i >= left.size then
       break;
     fi
     if left[i] != right[i] then
@@ -283,11 +283,11 @@ fnc object_find_index_borrow(borrow Value object, borrow Utf8Text key): int {
   let int i = 0;
   for const member of object.object_value do
     val List<int> current_bytes = member.key.bytes;
-    if current_bytes.length == search_bytes.length then
+    if current_bytes.size == search_bytes.size then
       let bool equal = true;
       let int j = 0;
       loop do
-        if j >= search_bytes.length then
+        if j >= search_bytes.size then
           break;
         fi
         if current_bytes[j] != search_bytes[j] then
@@ -379,7 +379,7 @@ fnc value_hash_bounded(
     for const item of value.array_value do
       hash = hash_mix(hash, value_hash_bounded(item, depth + 1, max_depth));
     done
-    return hash_mix(hash, value.array_value.length);
+    return hash_mix(hash, value.array_value.size);
   fi
 
   if value.kind == 6 then
@@ -397,7 +397,7 @@ fnc value_hash_bounded(
 
     hash = hash_mix(hash, aggregate_xor);
     hash = hash_mix(hash, aggregate_sum);
-    return hash_mix(hash, value.object_value.length);
+    return hash_mix(hash, value.object_value.size);
   fi
 
   if value.kind == 7 then
@@ -420,7 +420,7 @@ fnc value_hash_bounded(
 
     hash = hash_mix(hash, aggregate_xor);
     hash = hash_mix(hash, aggregate_sum);
-    return hash_mix(hash, value.map_value.length);
+    return hash_mix(hash, value.map_value.size);
   fi
 
   return hash;
@@ -469,13 +469,13 @@ fnc value_deep_equal_bounded(
   fi
 
   if left.kind == 5 then
-    if left.array_value.length != right.array_value.length then
+    if left.array_value.size != right.array_value.size then
       return false;
     fi
 
     let int i = 0;
     loop do
-      if i >= left.array_value.length then
+      if i >= left.array_value.size then
         break;
       fi
       if !value_deep_equal_bounded(
@@ -492,7 +492,7 @@ fnc value_deep_equal_bounded(
   fi
 
   if left.kind == 6 then
-    if left.object_value.length != right.object_value.length then
+    if left.object_value.size != right.object_value.size then
       return false;
     fi
 
@@ -501,7 +501,7 @@ fnc value_deep_equal_bounded(
     let int i = 0;
 
     loop do
-      if i >= right.object_value.length then
+      if i >= right.object_value.size then
         break;
       fi
 
@@ -557,7 +557,7 @@ fnc value_deep_equal_bounded(
   fi
 
   if left.kind == 8 then
-    if left.map_value.length != right.map_value.length then
+    if left.map_value.size != right.map_value.size then
       return false;
     fi
 
@@ -566,7 +566,7 @@ fnc value_deep_equal_bounded(
     let int i = 0;
 
     loop do
-      if i >= right.map_value.length then
+      if i >= right.map_value.size then
         break;
       fi
 
@@ -671,12 +671,12 @@ fnc fuel_equal_bytes(
   List<int> right,
   ValueWorkFuel mut fuel
 ): ValueEqualAttempt {
-  if left.length != right.length then
+  if left.size != right.size then
     return new ValueEqualAttempt(true, false);
   fi
   let int i = 0;
   loop do
-    if i >= left.length then break; fi
+    if i >= left.size then break; fi
     if !value_fuel_charge(fuel, 1) then
       return new ValueEqualAttempt(false, false);
     fi
@@ -733,7 +733,7 @@ fnc value_hash_fuel_depth(
       if !child.completed then return child; fi
       hash = hash_mix(hash, child.hash);
     done
-    return new ValueHashAttempt(true, hash_mix(hash, value.array_value.length));
+    return new ValueHashAttempt(true, hash_mix(hash, value.array_value.size));
   fi
   let int aggregate_xor = 0;
   let int aggregate_sum = 0;
@@ -751,7 +751,7 @@ fnc value_hash_fuel_depth(
     done
     hash = hash_mix(hash, aggregate_xor);
     hash = hash_mix(hash, aggregate_sum);
-    return new ValueHashAttempt(true, hash_mix(hash, value.object_value.length));
+    return new ValueHashAttempt(true, hash_mix(hash, value.object_value.size));
   fi
   if value.kind == 8 then
     for const entry of value.map_value do
@@ -767,7 +767,7 @@ fnc value_hash_fuel_depth(
     done
     hash = hash_mix(hash, aggregate_xor);
     hash = hash_mix(hash, aggregate_sum);
-    return new ValueHashAttempt(true, hash_mix(hash, value.map_value.length));
+    return new ValueHashAttempt(true, hash_mix(hash, value.map_value.size));
   fi
   fuel.remaining = 0;
   return new ValueHashAttempt(false, 0);
@@ -824,12 +824,12 @@ fnc value_equal_fuel_depth(
     return fuel_equal_bytes(left.bytes_value, right.bytes_value, fuel);
   fi
   if left.kind == 5 then
-    if left.array_value.length != right.array_value.length then
+    if left.array_value.size != right.array_value.size then
       return new ValueEqualAttempt(true, false);
     fi
     let int index = 0;
     loop do
-      if index >= left.array_value.length then break; fi
+      if index >= left.array_value.size then break; fi
       val ValueEqualAttempt child = value_equal_fuel_depth(
         rt borrow left.array_value[index],
         rt borrow right.array_value[index],
@@ -840,7 +840,7 @@ fnc value_equal_fuel_depth(
     return new ValueEqualAttempt(true, true);
   fi
   if left.kind == 6 then
-    if left.object_value.length != right.object_value.length then
+    if left.object_value.size != right.object_value.size then
       return new ValueEqualAttempt(true, false);
     fi
     val List<bool> used = new List<bool>();
@@ -854,7 +854,7 @@ fnc value_equal_fuel_depth(
       let bool matched = false;
       let int index = 0;
       loop do
-        if index >= right.object_value.length then break; fi
+        if index >= right.object_value.size then break; fi
         // Charge every attempted candidate, including already used slots.
         if !value_fuel_charge(fuel, 1) then
           return new ValueEqualAttempt(false, false);
@@ -882,7 +882,7 @@ fnc value_equal_fuel_depth(
     return new ValueEqualAttempt(true, true);
   fi
   if left.kind == 8 then
-    if left.map_value.length != right.map_value.length then
+    if left.map_value.size != right.map_value.size then
       return new ValueEqualAttempt(true, false);
     fi
     val List<bool> used = new List<bool>();
@@ -896,7 +896,7 @@ fnc value_equal_fuel_depth(
       let bool matched = false;
       let int index = 0;
       loop do
-        if index >= right.map_value.length then break; fi
+        if index >= right.map_value.size then break; fi
         if !value_fuel_charge(fuel, 1) then
           return new ValueEqualAttempt(false, false);
         fi
@@ -941,7 +941,7 @@ pub fnc parse_int(Value value): IntParse {
 
   val List<int> bytes = value.number_lexeme;
   // Signed int64 has at most 19 digits plus an optional leading minus.
-  if bytes.length == 0 || bytes.length > 20 then
+  if bytes.size == 0 || bytes.size > 20 then
     return new IntParse(false, 0);
   fi
 
@@ -950,14 +950,14 @@ pub fnc parse_int(Value value): IntParse {
   if bytes[0] == 45 then
     negative = true;
     i = 1;
-    if i >= bytes.length then
+    if i >= bytes.size then
       return new IntParse(false, 0);
     fi
   fi
 
   // Do not accept ambiguous integer spellings such as 01 or -01.
   // JSON's -0 is valid and is represented by the integer zero.
-  if bytes[i] == 48 && i + 1 < bytes.length then
+  if bytes[i] == 48 && i + 1 < bytes.size then
     return new IntParse(false, 0);
   fi
 
@@ -970,7 +970,7 @@ pub fnc parse_int(Value value): IntParse {
   let int result = 0;
 
   loop do
-    if i >= bytes.length then break; fi
+    if i >= bytes.size then break; fi
     let int byte = bytes[i];
     if byte < 48 || byte > 57 then
       return new IntParse(false, 0);
@@ -1020,7 +1020,7 @@ pub fnc value_lookup(Value container, Value key): Result<Value, String> {
   if container.kind == 5 then
     let IntParse index = parse_int(key);
     if !index.ok || index.value < 0 ||
-       index.value >= container.array_value.length then
+       index.value >= container.array_value.size then
       return Err("array index must be an in-bounds integer");
     fi
     return Ok(container.array_value[index.value]);
@@ -1036,7 +1036,7 @@ pub fnc value_lookup_path(
   Value root,
   List<Value> segments
 ): Result<Value, String> {
-  if segments.length > 128 then
+  if segments.size > 128 then
     return Err("dynamic path exceeds maximum length of 128");
   fi
 
@@ -1057,11 +1057,11 @@ pub fnc value_lookup_path(
 // treat -1 as a terminal denial, never as a distinct key or an absent key.
 fnc checked_bytes_equal(borrow List<int> left, borrow List<int> right, borrow mut WireWorkBudget budget): int {
   if !budget.charge(1) then return -1; fi
-  if left.length != right.length then return 0; fi
-  if !budget.charge(left.length) then return -1; fi
+  if left.size != right.size then return 0; fi
+  if !budget.charge(left.size) then return -1; fi
   let int i = 0;
   loop do
-    if i >= left.length then break; fi
+    if i >= left.size then break; fi
     if left[i] != right[i] then return 0; fi
     i = i + 1;
   done
@@ -1070,11 +1070,11 @@ fnc checked_bytes_equal(borrow List<int> left, borrow List<int> right, borrow mu
 
 fnc checked_bytes_hash(borrow List<int> bytes, borrow mut WireWorkBudget budget, int seed): int {
   if !budget.charge(1) then return -1; fi
-  if !budget.charge(bytes.length) then return -1; fi
+  if !budget.charge(bytes.size) then return -1; fi
   let int hash = seed;
   let int i = 0;
   loop do
-    if i >= bytes.length then break; fi
+    if i >= bytes.size then break; fi
     // Bounded modular arithmetic, including malformed caller-owned bytes.
     hash = Integer.mod(hash * 257 + Integer.mod(bytes[i], 2147483647), 2147483647);
     i = i + 1;
@@ -1095,9 +1095,9 @@ pub fnc value_index_hash(borrow Value value, borrow mut WireWorkBudget budget): 
   if value.kind == 4 || value.kind == 7 then
     return checked_bytes_hash(rt borrow value.bytes_value, rt borrow mut budget, seed);
   fi
-  if value.kind == 5 then return Integer.mod(value.array_value.length, 2147483647); fi
-  if value.kind == 6 then return Integer.mod(value.object_value.length, 2147483647); fi
-  if value.kind == 8 then return Integer.mod(value.map_value.length, 2147483647); fi
+  if value.kind == 5 then return Integer.mod(value.array_value.size, 2147483647); fi
+  if value.kind == 6 then return Integer.mod(value.object_value.size, 2147483647); fi
+  if value.kind == 8 then return Integer.mod(value.map_value.size, 2147483647); fi
   return seed;
 }
 
@@ -1142,10 +1142,10 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
     return checked_bytes_equal(rt borrow left.bytes_value, rt borrow right.bytes_value, rt borrow mut budget);
   fi
   if left.kind == 5 then
-    if left.array_value.length != right.array_value.length then return 0; fi
+    if left.array_value.size != right.array_value.size then return 0; fi
     let int i = 0;
     loop do
-      if i >= left.array_value.length then break; fi
+      if i >= left.array_value.size then break; fi
       val int status = equal_bounded(rt borrow left.array_value[i], rt borrow right.array_value[i], rt borrow mut budget, depth + 1);
       if status != 1 then return status; fi
       i = i + 1;
@@ -1153,8 +1153,8 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
     return 1;
   fi
   if left.kind == 6 then
-    let int count = left.object_value.length;
-    if count != right.object_value.length then return 0; fi
+    let int count = left.object_value.size;
+    if count != right.object_value.size then return 0; fi
     if count == 0 then return 1; fi
     if count > 1000000 then return -1; fi
     val int slots = count > 256 ? 256 : count;
@@ -1200,8 +1200,8 @@ fnc equal_bounded(borrow Value left, borrow Value right, borrow mut WireWorkBudg
     return 1;
   fi
   if left.kind == 8 then
-    let int count = left.map_value.length;
-    if count != right.map_value.length then return 0; fi
+    let int count = left.map_value.size;
+    if count != right.map_value.size then return 0; fi
     if count == 0 then return 1; fi
     if count > 1000000 then return -1; fi
     val int slots = count > 256 ? 256 : count;
@@ -1266,7 +1266,7 @@ pub fnc map_index_lookup_checked(borrow List<MapEntry> entries, borrow mut WireH
 }
 
 pub fnc map_keys_checked(borrow List<MapEntry> entries, borrow mut WireWorkBudget budget): int {
-  let int count = entries.length;
+  let int count = entries.size;
   if count == 0 then return 1; fi
   if count > 1000000 then return -1; fi
   val int slots = count > 256 ? 256 : count;
@@ -1287,7 +1287,7 @@ pub fnc map_keys_checked(borrow List<MapEntry> entries, borrow mut WireWorkBudge
 }
 
 pub fnc object_keys_checked(borrow List<WireMember> members, borrow mut WireWorkBudget budget): int {
-  let int count = members.length;
+  let int count = members.size;
   if count == 0 then return 1; fi
   if count > 1000000 then return -1; fi
   val int slots = count > 256 ? 256 : count;

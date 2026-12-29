@@ -29,12 +29,12 @@ pub fnc utf8_prefix_status(
   int expected_width
 ): int {
   // 0 invalid, 1 valid prefix but incomplete, 2 complete and valid.
-  if expected_width < 1 || expected_width > 4 || index < 0 || index >= bytes.length then
+  if expected_width < 1 || expected_width > 4 || index < 0 || index >= bytes.size then
     return 0;
   fi
   // The public caller cannot choose a width inconsistent with its lead byte.
   if utf8_expected_width(bytes[index]) != expected_width then return 0; fi
-  let int available = bytes.length - index;
+  let int available = bytes.size - index;
   let int check_width = available < expected_width ? available : expected_width;
   let int state = 0;
   let int i = 0;
@@ -53,7 +53,7 @@ pub fnc utf8_prefix_status(
 }
 
 pub fnc utf8_sequence_length(List<int> bytes, int index): int {
-  if index < 0 || index >= bytes.length then
+  if index < 0 || index >= bytes.size then
     return -1;
   fi
 

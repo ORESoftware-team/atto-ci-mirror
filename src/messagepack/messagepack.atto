@@ -58,7 +58,7 @@ fnc writer_fail(
 }
 
 fnc read_u8(MsgpackCursor mut cursor): int {
-  if cursor.index >= cursor.input.length then
+  if cursor.index >= cursor.input.size then
     cursor_fail(cursor, "unexpected_eof", "truncated MessagePack value");
     return 0;
   fi
@@ -180,7 +180,7 @@ fnc read_bytes(
     return output;
   fi
 
-  if !byte_range_fits(cursor.input.length, cursor.index, length) then
+  if !byte_range_fits(cursor.input.size, cursor.index, length) then
     cursor_fail(cursor, "unexpected_eof", "truncated MessagePack payload");
     return output;
   fi
@@ -239,7 +239,7 @@ fnc decode_array(
   fi
 
   // A complete frame must contain at least one byte per element. Count has already passed its bounded option cap.
-  if count > cursor.input.length - cursor.index then
+  if count > cursor.input.size - cursor.index then
     cursor_fail(cursor, "unexpected_eof", "truncated MessagePack array");
     return value_array(values);
   fi
@@ -281,7 +281,7 @@ fnc decode_map(
 
   // Preflight before allocating the collision index. Two bytes minimum per pair.
   // Divide instead of doubling an untrusted count to avoid overflow.
-  if count > (cursor.input.length - cursor.index) / 2 then
+  if count > (cursor.input.size - cursor.index) / 2 then
     cursor_fail(cursor, "unexpected_eof", "truncated MessagePack map");
     return value_map(entries);
   fi
@@ -329,7 +329,7 @@ fnc decode_map(
         entries[existing] = new MapEntry(key, member_value);
       fi
     else
-      let int index = entries.length;
+      let int index = entries.size;
       if !cursor.key_budget.reserve(2) || buckets.insert(hash) != index then
         cursor_fail(cursor, "map_complexity_limit", "MessagePack key index storage exhausted");
         return value_map(entries);
@@ -547,14 +547,14 @@ pub fnc decode_messagepack_attempt(
   if !decode_options_valid(options) then
     return new DecodeAttempt(2, value_null(), 0, decode_error("invalid_options", 0, "invalid or unsafe decode options"));
   fi
-  if input.length > options.max_input_bytes then
+  if input.size > options.max_input_bytes then
     return new DecodeAttempt(2, value_null(), 0, decode_error("input_limit", 0, "MessagePack input exceeds max_input_bytes"));
   fi
   if !byte_list_valid(input) then
     return new DecodeAttempt(2, value_null(), 0, decode_error("invalid_byte", 0, "MessagePack input values must all be bytes 0..255"));
   fi
 
-  val int input_length = input.length;
+  val int input_length = input.size;
   val bool allow_trailing_data = options.allow_trailing_data;
   val int key_limit = input_length > 1000000 ? 8000000 : 256 + input_length * 8;
   val int key_slots = input_length > 1000000 ? 8000000 : 256 + input_length * 8;
@@ -593,7 +593,7 @@ fnc append_byte(MsgpackWriter mut writer, int byte): void {
     return;
   fi
 
-  if writer.output.length >= writer.options.max_output_bytes then
+  if writer.output.size >= writer.options.max_output_bytes then
     writer_fail(writer, "output_limit", "MessagePack output exceeds max_output_bytes");
     return;
   fi
@@ -754,7 +754,7 @@ fnc encode_string(
     return;
   fi
 
-  let int length = text.bytes.length;
+  let int length = text.bytes.size;
 
   if length <= 31 then
     append_byte(writer, 160 + length);
@@ -777,7 +777,7 @@ fnc encode_binary(
   MsgpackWriter mut writer,
   List<int> bytes
 ): void {
-  let int length = bytes.length;
+  let int length = bytes.size;
 
   if length <= 255 then
     append_byte(writer, 196);
@@ -803,7 +803,7 @@ fnc encode_extension(
     return;
   fi
 
-  let int length = value.bytes_value.length;
+  let int length = value.bytes_value.size;
 
   if length == 1 then
     append_byte(writer, 212);
@@ -883,7 +883,7 @@ fnc encode_value(
   fi
 
   if value.kind == 5 then
-    let int count = value.array_value.length;
+    let int count = value.array_value.size;
 
     if count <= 15 then
       append_byte(writer, 144 + count);
@@ -915,7 +915,7 @@ fnc encode_value(
       return;
     fi
 
-    let int count = value.object_value.length;
+    let int count = value.object_value.size;
 
     if count <= 15 then
       append_byte(writer, 128 + count);
@@ -948,7 +948,7 @@ fnc encode_value(
       return;
     fi
 
-    let int count = value.map_value.length;
+    let int count = value.map_value.size;
 
     if count <= 15 then
       append_byte(writer, 128 + count);

@@ -130,4 +130,9 @@ sharing remain separate release gates. In particular, mutable nested
 `List` fields cannot be safely shared across actor lanes until recursive
 `rt share` / `rt take` / `rt copy` / `rt borrow` semantics are enforced
 by the compiler. See [the ownership and AOT contract](docs/DYNAMIC-AOT-OWNERSHIP.md).
+
+## Backend compatibility
+
+See [the compiler compatibility contract](docs/BACKENDS.md) for pinned Java/LLVM
+revisions, reproducible checks, and unsupported features.
 See [the bounded Rust host reference](docs/PORTABLE_WIRE_HOST_REFERENCE.md) for the Option/Result JSON example, restricted MessagePack profile, and candidate ATB1 envelope. These are explicitly not native Atto codecs or a ratified binary ABI.

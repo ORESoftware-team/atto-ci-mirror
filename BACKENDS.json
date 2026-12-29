@@ -1,0 +1,22 @@
+{
+  "java": {
+    "pin": "SOURCE_REF",
+    "suite": "scripts/test.sh",
+    "execution": "partial",
+    "core_suite": "tests/backend_value_contract.ores"
+  },
+  "llvm": {
+    "pin": "LLVM_SOURCE_REF",
+    "execution": "unsupported",
+    "rejection_probes": [
+      {
+        "path": "tests/main.ores",
+        "diagnostic": "oreslang-llvmc: expected fnc or routine at byte 0"
+      },
+      {
+        "path": "src/core/value.ores",
+        "diagnostic": "oreslang-llvmc: expected fnc or routine at byte 257"
+      }
+    ]
+  }
+}

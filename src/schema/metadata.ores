@@ -55,13 +55,13 @@ pub fnc check_metadata(CodecTypeMeta metadata): MetadataCheck {
 
   // Check the byte budget before UTF-8 scanning untrusted input.
   // A duplicate unbounded UTF-8 pre-scan previously defeated this limit.
-  if metadata.type_name.bytes.length == 0 ||
-     metadata.type_name.bytes.length > max_codec_name_bytes() ||
+  if metadata.type_name.bytes.size == 0 ||
+     metadata.type_name.bytes.size > max_codec_name_bytes() ||
      !utf8_is_valid(rt borrow metadata.type_name.bytes) then
     return new MetadataCheck(false, metadata, new MetadataError("invalid_type_name", -1, "codec type name must be non-empty bounded valid UTF-8"));
   fi
 
-  if metadata.fields.length > max_codec_fields() then
+  if metadata.fields.size > max_codec_fields() then
     return new MetadataCheck(false, metadata, new MetadataError("field_limit", -1, "codec metadata exceeds the maximum supported field count"));
   fi
 
@@ -70,17 +70,17 @@ pub fnc check_metadata(CodecTypeMeta metadata): MetadataCheck {
   let Map<int, List<int>> number_buckets = new Map<int, List<int>>();
   let int i = 0;
   loop do
-    if i >= metadata.fields.length then break; fi
+    if i >= metadata.fields.size then break; fi
     let CodecFieldMeta field = metadata.fields[i];
 
-    if field.source_name.bytes.length == 0 ||
-       field.source_name.bytes.length > max_codec_name_bytes() ||
+    if field.source_name.bytes.size == 0 ||
+       field.source_name.bytes.size > max_codec_name_bytes() ||
        !utf8_is_valid(rt borrow field.source_name.bytes) then
       return new MetadataCheck(false, metadata, new MetadataError("invalid_source_name", i, "codec field source name must be non-empty bounded valid UTF-8"));
     fi
 
-    if field.wire_name.bytes.length == 0 ||
-       field.wire_name.bytes.length > max_codec_name_bytes() ||
+    if field.wire_name.bytes.size == 0 ||
+       field.wire_name.bytes.size > max_codec_name_bytes() ||
        !utf8_is_valid(rt borrow field.wire_name.bytes) then
       return new MetadataCheck(false, metadata, new MetadataError("invalid_wire_name", i, "codec field wire name must be non-empty bounded valid UTF-8"));
     fi

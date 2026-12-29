@@ -330,7 +330,7 @@ pub fnc max_schema_key_bytes(): int {
 }
 
 fnc object_schema_valid(ObjectSchema schema): bool {
-  if schema.fields.length > max_schema_fields() then
+  if schema.fields.size > max_schema_fields() then
     return false;
   fi
 
@@ -340,7 +340,7 @@ fnc object_schema_valid(ObjectSchema schema): bool {
   let ZordeGraphKeyWork key_work = new ZordeGraphKeyWork(0, 0);
 
   loop do
-    if i >= schema.fields.length then
+    if i >= schema.fields.size then
       break;
     fi
 
@@ -349,11 +349,11 @@ fnc object_schema_valid(ObjectSchema schema): bool {
     // Bound the *whole schema*, not only each independent field name.
     // A 4,096-field schema of 64 KiB keys otherwise hashes 256 MiB before
     // validating a single value.
-    if field.key.bytes.length > max_schema_key_bytes() ||
-       field.key.bytes.length > max_checked_value_bytes() - schema_bytes then
+    if field.key.bytes.size > max_schema_key_bytes() ||
+       field.key.bytes.size > max_checked_value_bytes() - schema_bytes then
       return false;
     fi
-    schema_bytes = schema_bytes + field.key.bytes.length;
+    schema_bytes = schema_bytes + field.key.bytes.size;
     if !utf8_is_valid(field.key.bytes) then return false; fi
 
     if field.required && field.forbidden then
@@ -416,7 +416,7 @@ fnc add_error(
     return;
   fi
 
-  if report.errors.length >= options.max_errors then
+  if report.errors.size >= options.max_errors then
     report.truncated = true;
     return;
   fi
@@ -429,7 +429,7 @@ fnc should_stop(ValidationReport report, ValidationOptions options): bool {
   if report.truncated then
     return true;
   fi
-  return options.fail_fast && report.errors.length > 0;
+  return options.fail_fast && report.errors.size > 0;
 }
 
 pub fnc is_ascii(Utf8Text text): bool {
@@ -462,7 +462,7 @@ fnc is_hex(int byte): bool {
 }
 
 pub fnc is_uuid(Utf8Text text): bool {
-  if text.bytes.length != 36 then
+  if text.bytes.size != 36 then
     return false;
   fi
 
@@ -493,7 +493,7 @@ pub fnc is_email(Utf8Text text): bool {
     return false;
   fi
 
-  if text.bytes.length < 3 || text.bytes.length > 254 then
+  if text.bytes.size < 3 || text.bytes.size > 254 then
     return false;
   fi
 
@@ -501,7 +501,7 @@ pub fnc is_email(Utf8Text text): bool {
   let int i = 0;
 
   loop do
-    if i >= text.bytes.length then
+    if i >= text.bytes.size then
       break;
     fi
 
@@ -519,7 +519,7 @@ pub fnc is_email(Utf8Text text): bool {
     i = i + 1;
   done
 
-  if at <= 0 || at >= text.bytes.length - 1 then
+  if at <= 0 || at >= text.bytes.size - 1 then
     return false;
   fi
 
@@ -550,11 +550,11 @@ pub fnc is_email(Utf8Text text): bool {
   i = label_start;
 
   loop do
-    if i > text.bytes.length then
+    if i > text.bytes.size then
       break;
     fi
 
-    let bool at_end = i == text.bytes.length;
+    let bool at_end = i == text.bytes.size;
     let int byte = at_end ? 46 : text.bytes[i];
 
     if byte == 46 {
@@ -584,13 +584,13 @@ pub fnc is_email(Utf8Text text): bool {
 }
 
 fnc starts_with_ascii(Utf8Text text, List<int> prefix): bool {
-  if text.bytes.length < prefix.length then
+  if text.bytes.size < prefix.size then
     return false;
   fi
 
   let int i = 0;
   loop do
-    if i >= prefix.length then
+    if i >= prefix.size then
       break;
     fi
     if text.bytes[i] != prefix[i] then
@@ -622,7 +622,7 @@ pub fnc is_url(Utf8Text text): bool {
     return false;
   fi
 
-  if host_start >= text.bytes.length then
+  if host_start >= text.bytes.size then
     return false;
   fi
 
@@ -633,7 +633,7 @@ pub fnc is_url(Utf8Text text): bool {
   let int i = host_start;
 
   loop do
-    if i >= text.bytes.length then
+    if i >= text.bytes.size then
       break;
     fi
 
@@ -663,63 +663,63 @@ pub fnc max_validated_number_bytes(): int { return 1024; }
 pub fnc number_lexeme_valid(Value value): bool {
   if value.kind != 2 then return false; fi
   val List<int> bytes = value.number_lexeme;
-  if bytes.length == 0 || bytes.length > max_validated_number_bytes() then
+  if bytes.size == 0 || bytes.size > max_validated_number_bytes() then
     return false;
   fi
 
   let int i = 0;
   if bytes[i] == 45 then
     i = i + 1;
-    if i >= bytes.length then return false; fi
+    if i >= bytes.size then return false; fi
   fi
 
   // Canonical integer: one zero, or a nonzero digit followed by digits.
   if bytes[i] == 48 then
     i = i + 1;
-    if i < bytes.length && bytes[i] >= 48 && bytes[i] <= 57 then
+    if i < bytes.size && bytes[i] >= 48 && bytes[i] <= 57 then
       return false;
     fi
   else
     if bytes[i] < 49 || bytes[i] > 57 then return false; fi
     i = i + 1;
     loop do
-      if i >= bytes.length || bytes[i] < 48 || bytes[i] > 57 then
+      if i >= bytes.size || bytes[i] < 48 || bytes[i] > 57 then
         break;
       fi
       i = i + 1;
     done
   fi
 
-  if i < bytes.length && bytes[i] == 46 then
+  if i < bytes.size && bytes[i] == 46 then
     i = i + 1;
-    if i >= bytes.length || bytes[i] < 48 || bytes[i] > 57 then
+    if i >= bytes.size || bytes[i] < 48 || bytes[i] > 57 then
       return false;
     fi
     loop do
-      if i >= bytes.length || bytes[i] < 48 || bytes[i] > 57 then
+      if i >= bytes.size || bytes[i] < 48 || bytes[i] > 57 then
         break;
       fi
       i = i + 1;
     done
   fi
 
-  if i < bytes.length && (bytes[i] == 101 || bytes[i] == 69) then
+  if i < bytes.size && (bytes[i] == 101 || bytes[i] == 69) then
     i = i + 1;
-    if i < bytes.length && (bytes[i] == 43 || bytes[i] == 45) then
+    if i < bytes.size && (bytes[i] == 43 || bytes[i] == 45) then
       i = i + 1;
     fi
-    if i >= bytes.length || bytes[i] < 48 || bytes[i] > 57 then
+    if i >= bytes.size || bytes[i] < 48 || bytes[i] > 57 then
       return false;
     fi
     loop do
-      if i >= bytes.length || bytes[i] < 48 || bytes[i] > 57 then
+      if i >= bytes.size || bytes[i] < 48 || bytes[i] > 57 then
         break;
       fi
       i = i + 1;
     done
   fi
 
-  return i == bytes.length;
+  return i == bytes.size;
 }
 
 pub fnc parse_number(Value value): ParsedNumber {
@@ -728,7 +728,7 @@ pub fnc parse_number(Value value): ParsedNumber {
   fi
 
   let List<int> bytes = value.number_lexeme;
-  if bytes.length == 0 || bytes.length > max_validated_number_bytes() then
+  if bytes.size == 0 || bytes.size > max_validated_number_bytes() then
     return new ParsedNumber(false, 0.0);
   fi
 
@@ -745,7 +745,7 @@ pub fnc parse_number(Value value): ParsedNumber {
   let bool saw_nonzero_digit = false;
 
   loop do
-    if i >= bytes.length then
+    if i >= bytes.size then
       break;
     fi
     let int byte = bytes[i];
@@ -754,7 +754,7 @@ pub fnc parse_number(Value value): ParsedNumber {
     fi
     // JSON numbers cannot start their integer component with 00 or 01.
     if (i == 0 || (i == 1 && bytes[0] == 45)) && byte == 48 then
-      if i + 1 < bytes.length && bytes[i + 1] >= 48 && bytes[i + 1] <= 57 then
+      if i + 1 < bytes.size && bytes[i + 1] >= 48 && bytes[i + 1] <= 57 then
         return new ParsedNumber(false, 0.0);
       fi
     fi
@@ -773,12 +773,12 @@ pub fnc parse_number(Value value): ParsedNumber {
   let float fraction = 0.0;
   let float divisor = 1.0;
 
-  if i < bytes.length && bytes[i] == 46 then
+  if i < bytes.size && bytes[i] == 46 then
     i = i + 1;
     let bool saw_fraction = false;
 
     loop do
-      if i >= bytes.length then
+      if i >= bytes.size then
         break;
       fi
       let int byte = bytes[i];
@@ -802,19 +802,19 @@ pub fnc parse_number(Value value): ParsedNumber {
   let int exponent = 0;
   let int exponent_sign = 1;
 
-  if i < bytes.length && (bytes[i] == 101 || bytes[i] == 69) then
+  if i < bytes.size && (bytes[i] == 101 || bytes[i] == 69) then
     i = i + 1;
 
-    if i < bytes.length && bytes[i] == 43 then
+    if i < bytes.size && bytes[i] == 43 then
       i = i + 1;
-    elseif i < bytes.length && bytes[i] == 45 then
+    elseif i < bytes.size && bytes[i] == 45 then
       exponent_sign = -1;
       i = i + 1;
     fi
 
     let bool saw_exponent = false;
     loop do
-      if i >= bytes.length then
+      if i >= bytes.size then
         break;
       fi
       let int byte = bytes[i];
@@ -834,7 +834,7 @@ pub fnc parse_number(Value value): ParsedNumber {
     fi
   fi
 
-  if i != bytes.length then
+  if i != bytes.size then
     return new ParsedNumber(false, 0.0);
   fi
 
@@ -907,7 +907,7 @@ fnc unique_value_work_cost(Value root): int {
   let int work = 0;
 
   loop do
-    if cursor >= pending.length then break; fi
+    if cursor >= pending.size then break; fi
     val Value value = pending[cursor];
     val int weight = weights[cursor];
     cursor = cursor + 1;
@@ -918,18 +918,18 @@ fnc unique_value_work_cost(Value root): int {
 
     if value.kind == 2 then
       work = unique_work_add(work,
-        unique_work_product(weight, value.number_lexeme.length));
+        unique_work_product(weight, value.number_lexeme.size));
     elseif value.kind == 3 then
       work = unique_work_add(work,
-        unique_work_product(weight, value.string_value.bytes.length));
+        unique_work_product(weight, value.string_value.bytes.size));
     elseif value.kind == 4 || value.kind == 7 then
       work = unique_work_add(work,
-        unique_work_product(weight, value.bytes_value.length));
+        unique_work_product(weight, value.bytes_value.size));
     fi
     if work < 0 then return -1; fi
 
     if value.kind == 5 then
-      if value.array_value.length > max_checked_value_nodes() - pending.length then
+      if value.array_value.size > max_checked_value_nodes() - pending.size then
         return -1;
       fi
       for const child of value.array_value do
@@ -939,14 +939,14 @@ fnc unique_value_work_cost(Value root): int {
     fi
 
     if value.kind == 6 then
-      val int length = value.object_value.length;
-      if length > max_checked_value_nodes() - pending.length then return -1; fi
+      val int length = value.object_value.size;
+      if length > max_checked_value_nodes() - pending.size then return -1; fi
       val int factor = length * length + length + 1;
       val int child_weight = unique_work_product(weight, factor);
       if child_weight < 0 then return -1; fi
       for const member of value.object_value do
         work = unique_work_add(work,
-          unique_work_product(child_weight, member.key.bytes.length));
+          unique_work_product(child_weight, member.key.bytes.size));
         if work < 0 then return -1; fi
         pending.add(member.value);
         weights.add(child_weight);
@@ -954,9 +954,9 @@ fnc unique_value_work_cost(Value root): int {
     fi
 
     if value.kind == 8 then
-      val int length = value.map_value.length;
-      if length > max_checked_value_nodes() - pending.length then return -1; fi
-      if length > max_checked_value_nodes() - pending.length - length then
+      val int length = value.map_value.size;
+      if length > max_checked_value_nodes() - pending.size then return -1; fi
+      if length > max_checked_value_nodes() - pending.size - length then
         return -1;
       fi
       val int factor = length * length + length + 1;
@@ -979,7 +979,7 @@ fnc validate_unique(
   ValidationOptions options,
   List<PathSegment> path
 ): void {
-  if value.array_value.length > max_unique_validation_items() then
+  if value.array_value.size > max_unique_validation_items() then
     add_error(report, options, "unique_items_limit", path,
       "unique-items validation exceeds its bounded item count");
     return;
@@ -1129,26 +1129,26 @@ fnc validate_rule_at(
   fi
 
   if value.kind == 4 then
-    if rule.min_length >= 0 && value.bytes_value.length < rule.min_length then
+    if rule.min_length >= 0 && value.bytes_value.size < rule.min_length then
       add_error(report, options, "min_length", path, "byte string is shorter than min_length");
     fi
     if should_stop(report, options) then
       return;
     fi
-    if rule.max_length >= 0 && value.bytes_value.length > rule.max_length then
+    if rule.max_length >= 0 && value.bytes_value.size > rule.max_length then
       add_error(report, options, "max_length", path, "byte string is longer than max_length");
     fi
   fi
 
   if value.kind == 5 then
-    if rule.min_items >= 0 && value.array_value.length < rule.min_items then
+    if rule.min_items >= 0 && value.array_value.size < rule.min_items then
       add_error(report, options, "min_items", path, "array contains too few items");
     fi
     if should_stop(report, options) then
       return;
     fi
 
-    if rule.max_items >= 0 && value.array_value.length > rule.max_items then
+    if rule.max_items >= 0 && value.array_value.size > rule.max_items then
       add_error(report, options, "max_items", path, "array contains too many items");
     fi
     if should_stop(report, options) then
@@ -1320,14 +1320,14 @@ fnc charge_graph_key_compare(
     return false;
   fi
   work.candidate_checks = work.candidate_checks + 1;
-  if left.bytes.length > max_checked_key_compare_bytes() - work.compared_bytes then
+  if left.bytes.size > max_checked_key_compare_bytes() - work.compared_bytes then
     return false;
   fi
-  work.compared_bytes = work.compared_bytes + left.bytes.length;
-  if right.bytes.length > max_checked_key_compare_bytes() - work.compared_bytes then
+  work.compared_bytes = work.compared_bytes + left.bytes.size;
+  if right.bytes.size > max_checked_key_compare_bytes() - work.compared_bytes then
     return false;
   fi
-  work.compared_bytes = work.compared_bytes + right.bytes.length;
+  work.compared_bytes = work.compared_bytes + right.bytes.size;
   return true;
 }
 
@@ -1411,7 +1411,7 @@ pub fnc validate_object(
   // The dynamic Value model can be constructed without a JSON decoder.
   // Refuse oversized input before building hash buckets or walking all fields.
   // Reuse the schema's conservative member/key limits on this trust boundary.
-  if value.object_value.length > max_schema_fields() then
+  if value.object_value.size > max_schema_fields() then
     add_error(report, options, "object_capacity", new List<PathSegment>(),
       "input object member count exceeds the bounded validation domain");
     return report;
@@ -1420,7 +1420,7 @@ pub fnc validate_object(
   // Do not permit malformed bytes in object keys, even when unknown fields
   // are allowed. Unknown-schema keys would otherwise evade field rules.
   for const member of value.object_value do
-    if member.key.bytes.length > max_schema_key_bytes() ||
+    if member.key.bytes.size > max_schema_key_bytes() ||
        !utf8_is_valid(member.key.bytes) then
       add_error(report, options, "invalid_object_key", new List<PathSegment>(),
         "input object key is oversized or is not valid UTF-8");
@@ -1537,7 +1537,7 @@ pub fnc validate_object(
 }
 
 pub fnc report_is_valid(ValidationReport report): bool {
-  return report.errors.length == 0 && !report.truncated;
+  return report.errors.size == 0 && !report.truncated;
 }
 
 
@@ -1563,7 +1563,7 @@ fnc checked_value_tree_valid(Value root): bool {
   let int inspected_bytes = 0;
   let ZordeGraphKeyWork key_work = new ZordeGraphKeyWork(0, 0);
   loop do
-    if cursor >= pending.length then break; fi
+    if cursor >= pending.size then break; fi
     val Value value = pending[cursor];
     val int depth = depths[cursor];
     cursor = cursor + 1;
@@ -1571,26 +1571,26 @@ fnc checked_value_tree_valid(Value root): bool {
     if value.kind < 0 || value.kind > 8 then return false; fi
 
     if value.kind == 2 then
-      if value.number_lexeme.length > max_checked_value_bytes() - inspected_bytes then
+      if value.number_lexeme.size > max_checked_value_bytes() - inspected_bytes then
         return false;
       fi
-      inspected_bytes = inspected_bytes + value.number_lexeme.length;
+      inspected_bytes = inspected_bytes + value.number_lexeme.size;
       if !number_lexeme_valid(rt borrow value) then return false; fi
     fi
 
     if value.kind == 3 then
-      if value.string_value.bytes.length > max_checked_value_bytes() - inspected_bytes then
+      if value.string_value.bytes.size > max_checked_value_bytes() - inspected_bytes then
         return false;
       fi
-      inspected_bytes = inspected_bytes + value.string_value.bytes.length;
+      inspected_bytes = inspected_bytes + value.string_value.bytes.size;
       if !utf8_is_valid(value.string_value.bytes) then return false; fi
     fi
 
     if value.kind == 4 || value.kind == 7 then
-      if value.bytes_value.length > max_checked_value_bytes() - inspected_bytes then
+      if value.bytes_value.size > max_checked_value_bytes() - inspected_bytes then
         return false;
       fi
-      inspected_bytes = inspected_bytes + value.bytes_value.length;
+      inspected_bytes = inspected_bytes + value.bytes_value.size;
       // The public Value constructor accepts List<int>, not a byte-specific
       // type. Never allow out-of-octet numbers in raw bytes/extensions.
       for const byte of value.bytes_value do
@@ -1599,10 +1599,10 @@ fnc checked_value_tree_valid(Value root): bool {
     fi
 
     if value.kind == 5 then
-      if value.array_value.length > max_checked_value_nodes() - pending.length then
+      if value.array_value.size > max_checked_value_nodes() - pending.size then
         return false;
       fi
-      if depth >= max_checked_value_depth() && value.array_value.length > 0 then
+      if depth >= max_checked_value_depth() && value.array_value.size > 0 then
         return false;
       fi
       for const child of value.array_value do
@@ -1612,19 +1612,19 @@ fnc checked_value_tree_valid(Value root): bool {
     fi
 
     if value.kind == 6 then
-      if value.object_value.length > max_schema_fields() ||
-         value.object_value.length > max_checked_value_nodes() - pending.length then
+      if value.object_value.size > max_schema_fields() ||
+         value.object_value.size > max_checked_value_nodes() - pending.size then
         return false;
       fi
-      if depth >= max_checked_value_depth() && value.object_value.length > 0 then
+      if depth >= max_checked_value_depth() && value.object_value.size > 0 then
         return false;
       fi
       for const member of value.object_value do
-        if member.key.bytes.length > max_schema_key_bytes() ||
-           member.key.bytes.length > max_checked_value_bytes() - inspected_bytes then
+        if member.key.bytes.size > max_schema_key_bytes() ||
+           member.key.bytes.size > max_checked_value_bytes() - inspected_bytes then
           return false;
         fi
-        inspected_bytes = inspected_bytes + member.key.bytes.length;
+        inspected_bytes = inspected_bytes + member.key.bytes.size;
         if !utf8_is_valid(member.key.bytes) then return false; fi
         pending.add(member.value);
         depths.add(depth + 1);
@@ -1635,14 +1635,14 @@ fnc checked_value_tree_valid(Value root): bool {
     if value.kind == 8 then
       // Keep arithmetic integer-exact: in Oreslang '/' is real division,
       // and a hostile length must never overflow the remaining node budget.
-      if value.map_value.length > max_checked_value_nodes() - pending.length then
+      if value.map_value.size > max_checked_value_nodes() - pending.size then
         return false;
       fi
-      if value.map_value.length >
-         max_checked_value_nodes() - pending.length - value.map_value.length then
+      if value.map_value.size >
+         max_checked_value_nodes() - pending.size - value.map_value.size then
         return false;
       fi
-      if depth >= max_checked_value_depth() && value.map_value.length > 0 then
+      if depth >= max_checked_value_depth() && value.map_value.size > 0 then
         return false;
       fi
       for const entry of value.map_value do

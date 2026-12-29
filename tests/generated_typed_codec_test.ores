@@ -118,10 +118,10 @@ fnc user_json_bytes(): List<int> {
 }
 
 fnc require_user_codec_bytes(List<int> actual, List<int> expected): void {
-  imports::require_int(actual.length, expected.length, "generated typed JSON byte count");
+  imports::require_int(actual.size, expected.size, "generated typed JSON byte count");
   let int i = 0;
   loop do
-    if i >= expected.length then
+    if i >= expected.size then
       break;
     fi
     imports::require_int(actual[i], expected[i], "generated typed JSON byte mismatch");
@@ -139,8 +139,8 @@ fnc require_unsafe_policy_denied(ObjectDecodeAttempt attempt): void {
   imports::require_int(attempt.error.kind, 1, "unsafe typed policy error kind");
   imports::require_true(attempt.error.decode_error.code == "unsafe_decode_options", "unsafe typed policy diagnostic");
   imports::require_int(attempt.decoded.consumed, 0, "unsafe typed policy must publish no consumed bytes");
-  imports::require_int(attempt.decoded.source_object.object_value.length, 0, "unsafe typed policy must publish no source fields");
-  imports::require_int(attempt.decoded.wire_object.object_value.length, 0, "unsafe typed policy must publish no wire fields");
+  imports::require_int(attempt.decoded.source_object.object_value.size, 0, "unsafe typed policy must publish no source fields");
+  imports::require_int(attempt.decoded.wire_object.object_value.size, 0, "unsafe typed policy must publish no wire fields");
   return;
 }
 
@@ -211,7 +211,7 @@ pub fnc run_generated_typed_codec_tests(): void {
   check_typed_policy_gate(0, true);
 
   val List<int> input = user_json_bytes();
-  val int expected_length = input.length;
+  val int expected_length = input.size;
 
   let Result<User, ObjectCodecError> typed = decode_user(user_json_bytes());
   imports::require_true(typed.is_err() == false, "generated typed decoder must succeed");
@@ -255,7 +255,7 @@ pub fnc run_generated_typed_codec_tests(): void {
   val Result<List<int>, EncodeError> encoded = encode_user(user);
   imports::require_true(encoded.is_err() == false, "generated typed encoder must succeed");
   val List<int> encoded_bytes = encoded.unwrap();
-  imports::require_int(encoded_bytes.length, expected_length, "generated typed JSON output length");
+  imports::require_int(encoded_bytes.size, expected_length, "generated typed JSON output length");
   require_user_codec_bytes(encoded_bytes, user_json_bytes());
 
   let Result<User, ObjectCodecError> roundtrip = decode_user(encoded_bytes);
