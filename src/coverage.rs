@@ -160,7 +160,7 @@ fn site_report(store: &Store, map: &str, after: i64, limit: u32, only_gaps: bool
 // receipts in the same SQLite read transaction. A digest binds the declared
 // snapshot, not a Git tree or independently authenticated compiler output.
 /// (manifest digest, receipt digest, per-unit receipts, per-unit fact digests)
-type PrSnapshot = (String, String, std::collections::BTreeMap<String,String>, std::collections::BTreeMap<String,String>);
+pub(crate) type PrSnapshot = (String, String, std::collections::BTreeMap<String,String>, std::collections::BTreeMap<String,String>);
 fn pr_snapshot_inner(store: &Store) -> Result<PrSnapshot> {
     store.with_query_budget(|| {
         let tx=store.conn.unchecked_transaction().map_err(err)?;
@@ -169,7 +169,7 @@ fn pr_snapshot_inner(store: &Store) -> Result<PrSnapshot> {
         Ok(result)
     })
 }
-fn pr_snapshot_read(tx:&Connection)->Result<PrSnapshot>{
+pub(crate) fn pr_snapshot_read(tx:&Connection)->Result<PrSnapshot>{
     let digest=manifest(tx)?;
     let mut units=std::collections::BTreeMap::new();
     let mut sources=std::collections::BTreeMap::new();
