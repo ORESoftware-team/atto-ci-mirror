@@ -37,6 +37,17 @@ pub fn replace_scope(db: &mut Connection, package: &str, namespace: &str, revisi
         }
     }
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
+    // Compare canonical edge sets before writing; duplicate input is immaterial.
+    let desired: std::collections::BTreeSet<_> = edges.iter()
+        .map(|e| (e.file.clone(), e.line, e.code.clone(), e.relationship.clone())).collect();
+    let existing: std::collections::BTreeSet<(String,u32,String,String)> = {
+        let mut stmt = tx.prepare("SELECT file,line,code,relationship FROM diagnostic_edges_v1 WHERE package=?1 AND namespace=?2 AND revision=?3").map_err(err)?;
+        let rows = stmt.query_map(params![package,namespace,revision], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(err)?;
+        rows.collect::<rusqlite::Result<_>>().map_err(err)?
+    };
+    if desired == existing {
+        return tx.commit().map_err(err);
+    }
     tx.execute("DELETE FROM diagnostic_edges_v1 WHERE package=?1 AND namespace=?2 AND revision=?3", params![package,namespace,revision]).map_err(err)?;
     {
         let mut stmt = tx.prepare("INSERT INTO diagnostic_edges_v1 VALUES (?1,?2,?3,?4,?5,?6,?7) ON CONFLICT DO NOTHING").map_err(err)?;
@@ -73,6 +84,9 @@ mod tests {
         let edge = |code: &str| Edge { file: "a.atto".into(), line: 1, code: code.into(), relationship: "emits".into() };
         replace_scope(&mut db,"pkg","a","rev",&[edge("E_A"),edge("E_B")]).unwrap();
         replace_scope(&mut db,"pkg","b","rev",&[edge("E_A")]).unwrap();
+        let before = db.total_changes();
+        replace_scope(&mut db,"pkg","a","rev",&[edge("E_B"),edge("E_A"),edge("E_A")]).unwrap();
+        assert_eq!(db.total_changes(), before);
         assert_eq!(codes_at(&db,"pkg","rev","a.atto",1).unwrap(),vec!["E_A","E_B"]);
         assert_eq!(locations(&db,"pkg","rev","E_A").unwrap().len(),2);
         replace_scope(&mut db,"pkg","a","rev",&[]).unwrap();
