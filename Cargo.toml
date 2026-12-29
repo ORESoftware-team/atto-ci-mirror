@@ -3,7 +3,9 @@ resolver = "2"
 members = [
   "crates/atto-control-protocol",
   "crates/atto-control-plane",
+  "verification/signed-quorum",
 ]
+exclude = ["verification/runtime-receipt-journal"]
 
 [workspace.package]
 edition = "2024"

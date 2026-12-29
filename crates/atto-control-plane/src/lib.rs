@@ -10,7 +10,10 @@ pub mod phase_one;
 pub mod quorum_acceptor;
 pub mod signed_acceptor;
 pub mod signed_decision;
+
 pub mod runtime;
+pub mod telemetry;
+pub mod runtime_inventory;
 pub mod ui;
 
 use std::sync::Arc;

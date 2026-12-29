@@ -82,11 +82,7 @@ mod tests {
 
         let mut missing_token = Request::new(Body::empty());
         *missing_token.uri_mut() = "/api".parse().unwrap();
-        let unauthorized = app
-            .clone()
-            .oneshot(missing_token)
-            .await
-            .unwrap();
+        let unauthorized = app.clone().oneshot(missing_token).await.unwrap();
         assert_eq!(unauthorized.status(), StatusCode::UNAUTHORIZED);
 
         let mut wrong_token = Request::new(Body::empty());

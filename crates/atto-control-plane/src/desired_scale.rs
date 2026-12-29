@@ -122,7 +122,10 @@ fn load(connection: &Connection, process: Uuid, group: &str) -> Result<Option<De
 const MAX_OBSERVATION_AGE_MS: u64 = 5_000;
 
 fn fresh(sample: u64, now: u64) -> bool {
-    sample > 0 && now.checked_sub(sample).is_some_and(|age| age <= MAX_OBSERVATION_AGE_MS)
+    sample > 0
+        && now
+            .checked_sub(sample)
+            .is_some_and(|age| age <= MAX_OBSERVATION_AGE_MS)
 }
 
 fn observed_group<'a>(
@@ -195,6 +198,7 @@ impl OperationLedger {
         let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let current = load(&tx, process, group)?;
         let revision = current.as_ref().map_or(0, |row| row.revision);
+
         if revision != expected_revision {
             return Err(DesiredAdmissionError::RevisionConflict.into());
         }
@@ -215,6 +219,7 @@ impl OperationLedger {
         }
         let next = revision.checked_add(1).context("desired revision exhausted")?;
         let changed = tx.execute(
+
             "INSERT INTO desired_scale_v1(process_id,group_name,revision,replicas)
              VALUES(?1,?2,?3,?4)
              ON CONFLICT(process_id,group_name) DO UPDATE SET
@@ -340,7 +345,10 @@ impl OperationLedger {
         let row = load(&tx, process, group)?.context("desired row missing")?;
         let ticket = row.pending.context("no pending reservation")?;
         let request = &ticket.request;
-        ensure!(request.idempotency_key == key, "reservation identity mismatch");
+        ensure!(
+            request.idempotency_key == key,
+            "reservation identity mismatch"
+        );
         ensure!(
             snapshot.process_generation == request.expected_process_generation
                 && snapshot.sampled_at_unix_ms > ticket.observed_at_unix_ms
@@ -377,10 +385,12 @@ impl OperationLedger {
         ensure!(
             record.status == OperationStatus::Converged
                 && record.runtime_operation_id.is_some_and(|id| !id.is_nil())
+
                 && record.runtime_accepted_at_unix_ms.is_some_and(|at| {
                     at > 0 && at <= snapshot.sampled_at_unix_ms
                 })
                 && record.updated_at_unix_ms <= snapshot.sampled_at_unix_ms
+
                 && record.principal == "shared-token:local-operator"
                 && record.kind == "scale_group"
                 && record.target == target
@@ -390,11 +400,7 @@ impl OperationLedger {
         let changed = tx.execute(
             "UPDATE desired_scale_v1 SET pending_json=NULL
              WHERE process_id=?1 AND group_name=?2 AND pending_json=?3",
-            params![
-                process.to_string(),
-                group,
-                serde_json::to_string(&ticket)?
-            ],
+            params![process.to_string(), group, serde_json::to_string(&ticket)?],
         )?;
         ensure!(changed == 1, "reservation settlement conflict");
         super::insert_event(
@@ -695,11 +701,26 @@ mod tests {
         );
         ledger.set_desired_scale(process, "workers", 1, 2).unwrap();
         observed.accounting_consistent = false;
-        assert!(ledger.reserve_desired_scale(process, "workers", &observed).is_err());
+        assert!(
+            ledger
+                .reserve_desired_scale(process, "workers", &observed)
+                .is_err()
+        );
         observed.accounting_consistent = true;
         observed.groups[0].state_model = GroupStateModel::Singleton;
-        assert!(ledger.reserve_desired_scale(process, "workers", &observed).is_err());
-        assert!(ledger.desired_scale(process, "workers").unwrap().unwrap().pending.is_none());
+        assert!(
+            ledger
+                .reserve_desired_scale(process, "workers", &observed)
+                .is_err()
+        );
+        assert!(
+            ledger
+                .desired_scale(process, "workers")
+                .unwrap()
+                .unwrap()
+                .pending
+                .is_none()
+        );
     }
 
     #[test]
@@ -784,7 +805,10 @@ mod tests {
                 && observed.sampled_at_unix_ms >= converged.updated_at_unix_ms {
                 break;
             }
-            assert!(std::time::Instant::now() < deadline, "clock did not advance");
+            assert!(
+                std::time::Instant::now() < deadline,
+                "clock did not advance"
+            );
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
         ledger
@@ -820,8 +844,28 @@ mod tests {
         observed.groups[0].desired_replicas = 2;
         observed.groups[0].ready_replicas = 2;
         observed.groups[0].generation = 2;
-        assert!(ledger.settle_desired_scale(process, "workers", Uuid::new_v4(), &observed).is_err());
-        assert!(ledger.settle_desired_scale(process, "workers", ticket.request.idempotency_key, &observed).is_err());
-        assert_eq!(ledger.desired_scale(process, "workers").unwrap().unwrap().pending, Some(ticket));
+        assert!(
+            ledger
+                .settle_desired_scale(process, "workers", Uuid::new_v4(), &observed)
+                .is_err()
+        );
+        assert!(
+            ledger
+                .settle_desired_scale(
+                    process,
+                    "workers",
+                    ticket.request.idempotency_key,
+                    &observed
+                )
+                .is_err()
+        );
+        assert_eq!(
+            ledger
+                .desired_scale(process, "workers")
+                .unwrap()
+                .unwrap()
+                .pending,
+            Some(ticket)
+        );
     }
 }
