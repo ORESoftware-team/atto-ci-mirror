@@ -40,6 +40,17 @@ This describes intended scope, not a verified feature matrix. Consult the source
 
 **Security and portability boundary:** Bound recursion/size, reject malformed or ambiguous inputs, enforce explicit discriminants and ownership; don't deserialize host capabilities or closures.
 
+- `src/core/value.ores` — shared closed dynamic wire-value model.
+- `src/core/options.atto` — bounded decode/encode policies and structured errors.
+- `src/json/json.atto` — byte-oriented JSON encode/decode, Unicode escape handling, strict UTF-8 validation, duplicate-key policy, depth/size/container limits, and incremental chunk feeding.
+- `src/json/channel.ores` — native `Future`/`async` channel adapter using `nb readch`; only byte data crosses the channel boundary.
+- `src/messagepack/messagepack.atto` — native MessagePack signed-int64/bounded-uint64/string/binary/array/general-map/extension encode/decode.
+- `src/cbor/cbor.ores` — native definite-length CBOR signed-int64/bounded-uint64/text/bytes/array/general-map/bool/null encode/decode.
+- `src/protobuf/wire.ores` — native Protobuf field-key/varint/fixed32/fixed64/length-delimited wire encode/decode with exact raw uint64-varint unknown-field preservation. New constructor snapshots and output preflight are under review.
+- `src/protobuf/zorde.ores` — report-only schema-field admission with bounded budgets and explicit unknown field policy, not a typed proof.
+- `src/validation/validation.ores` — reflection-free validation rules, bounded error collection, object schemas, type/length/item/numeric checks, ASCII/email/UUID/URL checks, uniqueness, unknown-field policy, and `ValidValue` typestate wrappers.
+- `src/schema/metadata.ores` + `src/schema/object_codec.ores` — compiler-generated static field metadata and metadata-driven validated JSON object projection.
+- native Oreslang tests under `tests/`.
 AttoLang is the canonical project name; new source, examples and documentation use `.atto` and the `atto-lang` repository organization. This README defines scope, not feature readiness.
 
 **Acceptance:** name exact source SHA/tree, runtime/toolchain, positive and negative checks and execution receipt before claiming support. Host-only tests and empty CI steps do not prove guest execution.
@@ -61,4 +72,62 @@ See [bounded Rust reference models](docs/ACTOR_DATA_HOST_REFERENCES.md). These a
 
 ## Tagged JSON and portable wire host reference
 
+### Deliberate fail-closed baseline
+
+Exact wire semantics are preferred over lossy coercion. The current baseline therefore rejects features whose exact primitive/runtime representation has not landed yet:
+
+- MessagePack float32/float64 markers and uint64 values above signed Oreslang `int` when materialization is requested;
+- CBOR float16/32/64, tags, indefinite-length items, and uint64 values above signed Oreslang `int`;
+- deprecated Protobuf group wire types.
+
+Protobuf wire-type-0 values above signed `int` are still accepted and preserved as exact raw varint bytes so unknown fields round-trip without narrowing.
+
+These cases return explicit codec errors rather than silently narrowing values. Generated typed codec support can extend them as exact unsigned-64 and float-bit primitives become available.
+
+## Protobuf interoperability trust boundaries
+
+[Protobuf wire + Zorde + WIT + TypeSpec/JSON Schema contract](docs/PROTOBUF-WIRE-ZORDE-INTEROP.md) and [source-local native runner runbook](docs/PROTOBUF-SOURCE-LOCAL-NATIVE-RUNBOOK.md) records the independent JSON-envelope authorities, proposed WIT ABI, reserved descriptor tags, mutable ownership limitations, and required source-local conformance gates. All new native/contract tests are authored but remain **unexecuted** until actual runner receipts are available.
+
+## Running native tests
+
+```sh
+ORESLANG_BIN=/path/to/oreslang ./scripts/test.sh
+```
+
+The test program exercises JSON, incremental JSON, UTF-8 rejection, duplicate-key policy, MessagePack, CBOR, Protobuf wire round-trips, and validation.
+
+## Compiler compatibility checkpoint (2026-10-06)
+
+This repository tracks the latest 10 compiler PRs as **unmerged proposals**, without changing its stable compiler pin or API behavior. See [docs/compiler-pr-sync.md](docs/compiler-pr-sync.md) for oreslang-serialization-and-validation-specific migration invariants, dependencies and validation gates.
+
+## Runner CI and native-suite coverage
+
+The `Test runner contracts` workflow checks shell syntax and uses a compiler
+test double to prove repository-root execution, paths containing spaces,
+explicit compiler selection, PATH fallback, exact output/exit-code propagation,
+and failure when the compiler is missing. It uses read-only permissions and no
+secrets. The runner now works when launched outside this repository.
+
+This is a launcher gate, not codec conformance evidence. A 2026-10-07 probe
+against compiler `5ffc52d9297d175307094d530293c69f1cafc7cd` stopped at the
+unexported `Value` class imported from `src/core/value.ores`. Resolve public
+exports and subsequent ownership diagnostics, then validate all codec fixtures
+before selecting a supported compiler pin and enabling a native-suite CI job.
+
+
+## Dynamic nested payloads and release status
+
+JSON, MessagePack and CBOR decode unknown-schema payloads to a recursive
+`Value` tree. Object fields are ordered `WireMember` entries, while
+MessagePack/CBOR non-string-key maps are `MapEntry` entries; these are **not**
+yet native `Map<String, Value>` materializations. Native `value_lookup` and
+`value_lookup_path` allow bounded traversal across any mixture of objects,
+arrays and general maps without host-language reflection.
+
+This source design is **AOT-compatible**, but full native/AOT end-to-end
+compilation, compiler-generated class/struct codecs and transitive actor-safe
+sharing remain separate release gates. In particular, mutable nested
+`List` fields cannot be safely shared across actor lanes until recursive
+`rt share` / `rt take` / `rt copy` / `rt borrow` semantics are enforced
+by the compiler. See [the ownership and AOT contract](docs/DYNAMIC-AOT-OWNERSHIP.md).
 See [the bounded Rust host reference](docs/PORTABLE_WIRE_HOST_REFERENCE.md) for the Option/Result JSON example, restricted MessagePack profile, and candidate ATB1 envelope. These are explicitly not native Atto codecs or a ratified binary ABI.

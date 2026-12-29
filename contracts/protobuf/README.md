@@ -4,7 +4,8 @@
 - `authored.schema.json`: separately authored JSON Schema draft 2020-12.
 - `instances/WireMessage/{valid,invalid}`: finite differential probes.
 - `../../wit/protobuf-wire.wit`: unimplemented WIT adapter proposal.
-- [Native wire and Zorde integration draft #23](https://github.com/atto-lang/atto-serialization-and-validation/pull/23): pending implementation and executed guest evidence.
+- `../../src/protobuf/zorde.ores`: report-only bounded wire rule admission.
+- `../../docs/PROTOBUF-WIRE-ZORDE-INTEROP.md`: full trust boundary and release gates.
 
 Protobuf wire fields are not JSON objects; the envelope is a *projection*.
 Reserved tag numbers are allowed syntactically as unknown wire data, forbidden

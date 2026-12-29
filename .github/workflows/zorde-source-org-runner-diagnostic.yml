@@ -8,6 +8,10 @@ on:
       - '.github/workflows/zorde-source-org-runner-diagnostic.yml'
   pull_request:
     paths:
+      - '.github/workflows/zorde-source-org-runner-diagnostic.yml'
+      - 'src/protobuf/**'
+      - 'tests/protobuf*'
+      - 'scripts/test-zorde-registry-source-local.sh'
       - 'src/schema/object_codec.ores'
       - 'tests/ai_scalar_record_test.ores'
       - '.github/workflows/zorde-source-org-runner-diagnostic.yml'

@@ -92,6 +92,22 @@ printf 'dirty\n' > "$src/new-untracked.txt"
 expect_refusal dirty-checkout 'source tree is not clean'
 rm "$src/new-untracked.txt"
 
+# Physical checkout attestation runs *before* any repository-provided shell
+# script on the protected runner. It must reject ordinary untracked files
+# independently of the later shell git-status guard.
+printf 'unreviewed guest source bytes\n' > "$src/injected-untracked.ores"
+if (cd "$src" && python3 scripts/verify-zorde-checkout.py "$head" "$tree") \
+    >"$tmp/check-output" 2>&1; then
+  echo 'physical verifier accepted ordinary untracked source input' >&2
+  exit 1
+fi
+grep -Fq 'untracked files exist in source checkout' "$tmp/check-output" ||
+  { cat "$tmp/check-output" >&2; exit 1; }
+[[ ! -e "$out/zorde-registry-native-receipt.json" ]] ||
+  { echo 'ordinary untracked test emitted native receipt' >&2; exit 1; }
+count=$((count + 1))
+rm "$src/injected-untracked.ores"
+
 # Git status can report 'clean' if the index deliberately hides a modified
 # tracked source file. Byte-to-tree attestation must reject both mechanisms.
 git -C "$src" update-index --assume-unchanged fixture.txt
@@ -112,6 +128,31 @@ printf 'synthetic ignored material\n' > "$src/injected.generated-ignored"
   { echo 'synthetic ignored test did not hide injected file' >&2; exit 1; }
 expect_refusal ignored-untracked 'source bytes differ from reviewed Git tree'
 rm "$src/injected.generated-ignored"
+
+# A *tracked* source symlink is a separate confidentiality hazard: its Git
+# blob attests only the target pathname, not the bytes reached at runtime.
+# Use a standalone disposable Git fixture, never a source-org transfer.
+linked_src="$tmp/tracked-symlink-source"
+mkdir -p "$linked_src"
+printf 'ordinary tracked bytes\n' > "$linked_src/fixture.ores"
+ln -s ../external-unreviewed-guest "$linked_src/escape.ores"
+git -C "$linked_src" init -q
+git -C "$linked_src" config user.name 'Zorde tracked symlink contract'
+git -C "$linked_src" config user.email 'zorde-contract@example.invalid'
+git -C "$linked_src" add .
+git -C "$linked_src" commit -qm 'synthetic tracked symlink'
+linked_head="$(git -C "$linked_src" rev-parse HEAD)"
+linked_tree="$(git -C "$linked_src" rev-parse 'HEAD^{tree}')"
+if (cd "$linked_src" && python3 "$root/scripts/verify-zorde-checkout.py" \
+    "$linked_head" "$linked_tree") >"$tmp/check-output" 2>&1; then
+  echo 'tracked source symlink was wrongly admitted by physical verifier' >&2
+  exit 1
+fi
+grep -Fq 'tracked symlinks are forbidden in source-local native evidence' "$tmp/check-output" ||
+  { cat "$tmp/check-output" >&2; exit 1; }
+[[ ! -e "$out/zorde-registry-native-receipt.json" ]] ||
+  { echo 'tracked symlink denial emitted a native receipt' >&2; exit 1; }
+count=$((count + 1))
 
 # An untracked directory symlink can redirect a tracked child to external
 # storage containing identical bytes. Test the physical attester directly:
