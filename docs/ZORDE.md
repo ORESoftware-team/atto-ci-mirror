@@ -18,13 +18,13 @@ Oreslang refinements have two enforcement phases:
    command-line input, FFI, dynamic maps, deserialization, and other dynamic
    or untrusted values.
 
-The long-term goal is sound validated typestate. **The current ValidValue
-facade is not yet a proof-carrying immutable refinement**: a Value tree may
-contain mutable arrays, maps, or nested objects, and a schema holds mutable
-field collections. Until the ownership/borrow checker prevents post-validation
-mutation through all aliases (or the validator returns an owned, deeply frozen
-snapshot), do not use ValidValue to bypass validation at later trust boundaries.
-Revalidate dynamically sourced or mutable values at each relevant boundary.
+The long-term goal is sound validated typestate. **The public dynamic
+facade currently returns ordinary `Result<Value, ValidationReport>`, not an
+opaque `Valid<T>` witness**. A Value tree may contain mutable arrays, maps, or
+nested objects, and a schema holds mutable field collections. Until the
+ownership/borrow checker prevents post-validation mutation through all aliases
+(or validation returns an owned, deeply frozen snapshot), callers must
+revalidate dynamically sourced or mutable values at later trust boundaries.
 Immutable values with a proven invariant need not be repeatedly checked.
 
     type NonEmpty = string with length gt 0;
@@ -34,8 +34,8 @@ Immutable values with a proven invariant need not be repeatedly checked.
     const NonEmpty b = "";       // compile-time error
 
     val ZordeValueSchema schema = zorde_nonempty_string();
-    val Result<ValidValue, ValidationReport> checked =
-      zorde_parse(raw_value, schema);
+    val Result<Value, ValidationReport> checked =
+      zorde_parse(raw_value, schema);  // ordinary dynamic value, not proof
 
 The compiler integration should generate the Zorde schema from the normalized
 refinement descriptor rather than requiring users to restate constraints.
@@ -149,6 +149,20 @@ validation so invalid data is rejected before a complete invalid object is
 materialized. Standalone Zorde validation remains useful for
 application-created values and dynamic Value trees.
 
+## Dynamic validation budget
+
+Zorde's runtime value/object entrypoints share the same iterative graph
+preflight and bounded uniqueness-work checks described in
+`docs/VALIDATION.md`: 65,536 Value nodes, 64 container edges, 16 MiB
+active data, 4,096 unique-array members, 16,384 outer candidates, and
+1,000,000 conservatively estimated uniqueness structural-work units.
+Additional bounded schema-key comparison and lookup budgets fail closed.
+In addition, the `unique_items` path uses shared operation-local
+`ValueWorkFuel` for each recursive hash, byte and deep-equality candidate;
+exhaustion returns a distinct failed attempt and a validation error. These
+are bounded native work units, **not** `Valid<T>` provenance, a guaranteed
+CPU-time quota, or a replacement for actor isolation and cancellation.
+
 ## Current native facade
 
 src/zorde/zorde.ores currently exposes an ergonomic facade over the existing
@@ -174,6 +188,24 @@ The existing validation engine remains the implementation underneath. This
 initial facade does not claim compiler-generated zorde.schema<T>(), arbitrary
 where execution, regex/pattern validation, cross-field predicates, or full
 typed-object construction.
+
+## Compiler-owned constrained aliases: i64 v1 projection
+
+A report-only Oreslang adapter for the Java/LLVM
+`ores.type-constraint.v1` catalog now lives in
+[`src/zorde/compiler_constraint_v1.ores`](../src/zorde/compiler_constraint_v1.ores).
+It checks qualified alias identity and caller-provided fingerprint agreement,
+canonical one/two-sided inclusive i64 predicates and deterministic compiler
+error IDs, with exact bounded wire-int parsing. It returns a diagnostic
+`ValidationReport` or an ordinary `Result<int,ValidationReport>`.
+
+**This does not authenticate the caller-provided fingerprint or issue
+`Valid<T>` provenance.** Compiler-owned catalog admission, cryptographic
+fingerprint verification, opaque checked construction and transitive immutable
+ownership remain mandatory. Constrained-alias runtime use must keep failing
+closed with `CONSTRAINT_VALIDATION_BRIDGE_REQUIRED` until those compiler
+gates have executed successfully. See
+[`ZORDE-COMPILER-CONSTRAINT-V1.md`](ZORDE-COMPILER-CONSTRAINT-V1.md).
 
 ## Refinement-to-Zorde normalization
 
