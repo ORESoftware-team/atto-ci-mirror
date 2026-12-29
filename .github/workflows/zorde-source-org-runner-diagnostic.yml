@@ -12,6 +12,9 @@ on:
       - 'src/protobuf/**'
       - 'tests/protobuf*'
       - 'scripts/test-zorde-registry-source-local.sh'
+      - 'src/schema/object_codec.ores'
+      - 'tests/ai_scalar_record_test.ores'
+      - '.github/workflows/zorde-source-org-runner-diagnostic.yml'
 permissions: {}
 jobs:
   source-org-runner-allocation:

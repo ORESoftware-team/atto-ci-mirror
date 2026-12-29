@@ -83,9 +83,14 @@ case "$ORESLANG_BIN" in
 esac
 [[ ! -L "$ORESLANG_BIN" ]] ||
   die "compiler executable must not be a symlink"
+
 # Check existence before walking components: lstat on a missing leaf
 # cannot distinguish an absent compiler from a symlink component. Both
 # checks remain mandatory before hashing or executing any existing file.
+
+# Check absence separately so a missing leaf is not misreported as a symlink.
+# Existing leaf and every parent must still pass the component check before use.
+
 [[ -f "$ORESLANG_BIN" && -x "$ORESLANG_BIN" ]] ||
   die "approved compiler executable missing or not executable"
 no_symlink_components "$ORESLANG_BIN" ||

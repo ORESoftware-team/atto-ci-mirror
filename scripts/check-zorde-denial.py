@@ -18,7 +18,7 @@ def denial_matcher(symbol: str) -> re.Pattern:
     suffix = (r"(?:is[ \t]+private|has[ \t]+private[ \t]+access"
               r"|(?:is[ \t]+)?not[ \t]+(?:exported|public|visible|accessible)"
               r"|is[ \t]+inaccessible|cannot[ \t]+be[ \t]+accessed)")
-    prefix = (r"(?:cannot[ \t]+(?:access|import)|access[ \t]+denied[ \t]+(?:to[ \t]+)?"
+    prefix = (r"(?:cannot[ \t]+(?:access|import)|access[ \t]+denied(?:[ \t]+to)?"
               r"|private[ \t]+(?:class|type|member|field|declaration|symbol|import))")
     descriptor = r"(?:(?:member|field|class|type|symbol)[ \t]+)?"
     return re.compile(r"(?:%s[ \t]+%s|%s[ \t]+%s%s)" %
@@ -39,7 +39,9 @@ def valid_log(content: bytes, fixture: str) -> bool:
     except UnicodeDecodeError:
         return False
     for line in data.splitlines():
-        if len(line) <= 4096 and target.search(line):
+        # Logs are bounded in bytes, not Unicode code points: multibyte UTF-8
+        # must not bypass the per-line diagnostic evidence budget.
+        if len(line.encode("utf-8")) <= 4096 and target.search(line):
             return True
     return False
 

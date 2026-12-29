@@ -2,6 +2,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/ores-runner.XXXXXX")"
+tmp="$(cd "$tmp" && pwd -P)"
 trap 'rm -rf "$tmp"' EXIT
 tmp="$(cd "$tmp" && pwd -P)"
 project="$tmp/project with spaces"
@@ -52,4 +53,5 @@ test ! -s "$RUNNER_LOG" # An invalid explicit binary must not fall back to PATH.
 PYTHONDONTWRITEBYTECODE=1 python3 -B "$root/tests/source_free/test_zorde_visibility_diagnostic.py"
 PYTHONDONTWRITEBYTECODE=1 python3 -B "$root/tests/test-zorde-denial.py"
 bash "$root/scripts/test-zorde-source-local-contracts.sh"
+bash "$root/scripts/test-check-exports.sh"
 echo "runner contracts: PASS"

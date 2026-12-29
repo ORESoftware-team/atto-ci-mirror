@@ -1,4 +1,4 @@
-import fnc byte_list_valid, byte_range_fits from '../core/bytes';
+import fnc byte_list_valid, byte_range_fits, wire_floor_div from '../core/bytes';
 
 // Native Protocol Buffers wire codec.
 //
@@ -90,44 +90,24 @@ pub fnc proto_encode_options_valid(ProtoEncodeOptions options): bool {
          options.max_output_bytes <= 256 * 1024 * 1024;
 }
 
-// Constructors snapshot primitive byte payloads. A pub val List<int> is not a
-// deep-freeze guarantee: callers must still avoid mutation or sharing without
-// the compiler's owned/frozen-value proof.
-fnc snapshot_proto_bytes(List<int> bytes): List<int> {
-  val List<int> snapshot = new List<int>();
-  for const byte of bytes do
-    snapshot.add(byte);
-  done
-  return snapshot;
-}
-
-// A descriptor/code generator must reject the Protobuf implementation-reserved
-// tag range. The untyped wire reader intentionally accepts and preserves those
-// numbers as unknown data (they are syntactically valid on the wire).
-pub fnc proto_descriptor_field_number_valid(int field_number): bool {
-  return field_number > 0 &&
-         field_number <= 536870911 &&
-         (field_number < 19000 || field_number > 19999);
-}
-
 pub fnc proto_varint(int field_number, int value): ProtoField {
   return new ProtoField(field_number, 0, true, value, new List<int>());
 }
 
 pub fnc proto_raw_varint(int field_number, List<int> bytes): ProtoField {
-  return new ProtoField(field_number, 0, false, 0, snapshot_proto_bytes(bytes));
+  return new ProtoField(field_number, 0, false, 0, bytes);
 }
 
 pub fnc proto_fixed64(int field_number, List<int> bytes): ProtoField {
-  return new ProtoField(field_number, 1, false, 0, snapshot_proto_bytes(bytes));
+  return new ProtoField(field_number, 1, false, 0, bytes);
 }
 
 pub fnc proto_bytes(int field_number, List<int> bytes): ProtoField {
-  return new ProtoField(field_number, 2, false, 0, snapshot_proto_bytes(bytes));
+  return new ProtoField(field_number, 2, false, 0, bytes);
 }
 
 pub fnc proto_fixed32(int field_number, List<int> bytes): ProtoField {
-  return new ProtoField(field_number, 5, false, 0, snapshot_proto_bytes(bytes));
+  return new ProtoField(field_number, 5, false, 0, bytes);
 }
 
 fnc empty_error(): ProtoError {
@@ -156,12 +136,12 @@ fnc writer_fail(
     return;
   fi
   writer.failed = true;
-  writer.error = new ProtoError(code, writer.output.length, message);
+  writer.error = new ProtoError(code, writer.output.size, message);
   return;
 }
 
 fnc read_u8(ProtoCursor mut cursor): int {
-  if cursor.index >= cursor.input.length then
+  if cursor.index >= cursor.input.size then
     cursor_fail(cursor, "unexpected_eof", "truncated Protobuf message");
     return 0;
   fi
@@ -195,7 +175,7 @@ fnc read_varint(ProtoCursor mut cursor): VarintRead {
     fi
 
     bytes.add(byte);
-    let int payload = byte - ((byte / 128) * 128);
+    let int payload = Integer.rem(byte, 128);
 
     if count < 9 && fits_int then
       value = value + (payload * multiplier);
@@ -231,13 +211,13 @@ fnc read_varint(ProtoCursor mut cursor): VarintRead {
 }
 
 fnc raw_varint_is_valid(List<int> bytes): bool {
-  if bytes.length == 0 || bytes.length > 10 then
+  if bytes.size == 0 || bytes.size > 10 then
     return false;
   fi
 
   let int i = 0;
   loop do
-    if i >= bytes.length then
+    if i >= bytes.size then
       break;
     fi
 
@@ -246,12 +226,12 @@ fnc raw_varint_is_valid(List<int> bytes): bool {
       return false;
     fi
 
-    let bool last = i == bytes.length - 1;
+    let bool last = i == bytes.size - 1;
     if last then
       if byte >= 128 then
         return false;
       fi
-      if bytes.length == 10 && byte > 1 then
+      if bytes.size == 10 && byte > 1 then
         return false;
       fi
     else
@@ -322,7 +302,7 @@ fnc read_payload(
     return output;
   fi
 
-  if !byte_range_fits(cursor.input.length, cursor.index, length) then
+  if !byte_range_fits(cursor.input.size, cursor.index, length) then
     cursor_fail(cursor, "unexpected_eof", "truncated Protobuf field payload");
     return output;
   fi
@@ -389,7 +369,7 @@ fnc decode_message_with_budget(
     return Err(new ProtoError("invalid_options", 0, "invalid or unsafe Protobuf decode options"));
   fi
 
-  if input.length > options.max_input_bytes then
+  if input.size > options.max_input_bytes then
     return Err(new ProtoError("input_limit", 0, "Protobuf input exceeds max_input_bytes"));
   fi
 
@@ -408,11 +388,11 @@ fnc decode_message_with_budget(
   val List<ProtoField> fields = new List<ProtoField>();
 
   loop do
-    if cursor.index >= input.length then
+    if cursor.index >= input.size then
       break;
     fi
 
-    if fields.length >= options.max_fields then
+    if fields.size >= options.max_fields then
       return Err(new ProtoError("field_limit", cursor.index, "Protobuf message exceeds max_fields"));
     fi
 
@@ -434,8 +414,8 @@ fnc decode_message_with_budget(
       return Err(new ProtoError("field_key_range", cursor.index, "Protobuf field key exceeds signed int range"));
     fi
 
-    let int field_number = key.value / 8;
-    let int wire_type = key.value - (field_number * 8);
+    let int field_number = wire_floor_div(key.value, 8);
+    let int wire_type = Integer.rem(key.value, 8);
 
     if field_number <= 0 || field_number > 536870911 then
       return Err(new ProtoError("field_number", cursor.index, "invalid Protobuf field number"));
@@ -513,7 +493,7 @@ fnc append_byte(
     return;
   fi
 
-  if writer.output.length >= writer.options.max_output_bytes then
+  if writer.output.size >= writer.options.max_output_bytes then
     writer_fail(writer, "output_limit", "Protobuf output exceeds max_output_bytes");
     return;
   fi
@@ -543,8 +523,8 @@ fnc append_varint(
       break;
     fi
 
-    append_byte(writer, (remaining - ((remaining / 128) * 128)) + 128);
-    remaining = remaining / 128;
+    append_byte(writer, Integer.rem(remaining, 128) + 128);
+    remaining = wire_floor_div(remaining, 128);
   done
 
   return;
@@ -554,21 +534,6 @@ fnc append_payload(
   ProtoWriter mut writer,
   List<int> payload
 ): void {
-  if writer.failed then
-    return;
-  fi
-
-  // Refuse oversized or malformed buffers before copying *any* payload bytes.
-  // The subtraction avoids an output-length addition overflow.
-  if payload.length > writer.options.max_output_bytes - writer.output.length then
-    writer_fail(writer, "output_limit", "Protobuf payload exceeds remaining output budget");
-    return;
-  fi
-  if !byte_list_valid(payload) then
-    writer_fail(writer, "invalid_byte", "Protobuf payload contains a non-byte value");
-    return;
-  fi
-
   for const byte of payload do
     append_byte(writer, byte);
     if writer.failed then
@@ -582,8 +547,109 @@ fnc valid_field_number(int field_number): bool {
   return field_number > 0 && field_number <= 536870911;
 }
 
-// Report-only syntax check for descriptor-independent field envelopes. This
-// does not validate a typed Protobuf schema or produce a Zorde Valid<T> proof.
+fnc encode_field(
+  ProtoWriter mut writer,
+  ProtoField field
+): void {
+  if !valid_field_number(field.field_number) then
+    writer_fail(writer, "field_number", "invalid Protobuf field number");
+    return;
+  fi
+
+  if field.wire_type != 0 &&
+     field.wire_type != 1 &&
+     field.wire_type != 2 &&
+     field.wire_type != 5 then
+    writer_fail(writer, "wire_type", "unsupported Protobuf wire type");
+    return;
+  fi
+
+  if !proto_field_metadata_shape_valid(field) then
+    writer_fail(writer, "varint_metadata",
+      "non-varint or opaque raw field has inconsistent signed metadata");
+    return;
+  fi
+
+  append_varint(writer, (field.field_number * 8) + field.wire_type);
+  if writer.failed then
+    return;
+  fi
+
+  if field.wire_type == 0 then
+    if field.payload.size > 0 then
+      if !raw_varint_is_valid(field.payload) ||
+         !raw_varint_matches_declared_int(field) then
+        writer_fail(writer, "varint_payload", "raw Protobuf varint bytes or declared integer are inconsistent");
+        return;
+      fi
+      append_payload(writer, field.payload);
+      return;
+    fi
+
+    if !field.varint_fits_int then
+      writer_fail(writer, "varint_range", "wire type 0 requires an int value or preserved raw bytes");
+      return;
+    fi
+
+    append_varint(writer, field.varint_value);
+    return;
+  fi
+
+  if field.wire_type == 1 then
+    if field.payload.size != 8 then
+      writer_fail(writer, "fixed64_length", "wire type 1 payload must contain exactly 8 bytes");
+      return;
+    fi
+    append_payload(writer, field.payload);
+    return;
+  fi
+
+  if field.wire_type == 2 then
+    append_varint(writer, field.payload.size);
+    append_payload(writer, field.payload);
+    return;
+  fi
+
+  if field.payload.size != 4 then
+    writer_fail(writer, "fixed32_length", "wire type 5 payload must contain exactly 4 bytes");
+    return;
+  fi
+  append_payload(writer, field.payload);
+  return;
+}
+
+pub fnc encode_message(
+  ProtoMessage message,
+  ProtoEncodeOptions options
+): Result<List<int>, ProtoError> {
+  if !proto_encode_options_valid(options) then
+    return Err(new ProtoError("invalid_options", 0, "invalid or unsafe Protobuf encode options"));
+  fi
+
+  let ProtoWriter writer = new ProtoWriter(
+    new List<int>(),
+    options,
+    false,
+    empty_error()
+  );
+
+  for const field of message.fields do
+    encode_field(writer, field);
+    if writer.failed then
+      return Err(writer.error);
+    fi
+  done
+
+  return Ok(writer.output);
+}
+
+pub fnc proto_descriptor_field_number_valid(int field_number): bool {
+  return field_number > 0 &&
+         field_number <= 536870911 &&
+         (field_number < 19000 || field_number > 19999);
+}
+
+
 pub fnc proto_wire_field_valid(ProtoField field): bool {
   if !valid_field_number(field.field_number) ||
      !proto_field_metadata_shape_valid(field) then
@@ -667,105 +733,8 @@ pub fnc proto_field_reencoded_wire_bytes(ProtoField field): int {
   return key_bytes + value_bytes;
 }
 
-fnc encode_field(
-  ProtoWriter mut writer,
-  ProtoField field
-): void {
-  if !valid_field_number(field.field_number) then
-    writer_fail(writer, "field_number", "invalid Protobuf field number");
-    return;
-  fi
 
-  if field.wire_type != 0 &&
-     field.wire_type != 1 &&
-     field.wire_type != 2 &&
-     field.wire_type != 5 then
-    writer_fail(writer, "wire_type", "unsupported Protobuf wire type");
-    return;
-  fi
 
-  if !proto_field_metadata_shape_valid(field) then
-    writer_fail(writer, "varint_metadata",
-      "non-varint or opaque raw field has inconsistent signed metadata");
-    return;
-  fi
-
-  append_varint(writer, (field.field_number * 8) + field.wire_type);
-  if writer.failed then
-    return;
-  fi
-
-  if field.wire_type == 0 then
-    if field.payload.length > 0 then
-      if !raw_varint_is_valid(field.payload) ||
-         !raw_varint_matches_declared_int(field) then
-        writer_fail(writer, "varint_payload", "raw Protobuf varint bytes or declared integer are inconsistent");
-        return;
-      fi
-      append_payload(writer, field.payload);
-      return;
-    fi
-
-    if !field.varint_fits_int then
-      writer_fail(writer, "varint_range", "wire type 0 requires an int value or preserved raw bytes");
-      return;
-    fi
-
-    append_varint(writer, field.varint_value);
-    return;
-  fi
-
-  if field.wire_type == 1 then
-    if field.payload.length != 8 then
-      writer_fail(writer, "fixed64_length", "wire type 1 payload must contain exactly 8 bytes");
-      return;
-    fi
-    append_payload(writer, field.payload);
-    return;
-  fi
-
-  if field.wire_type == 2 then
-    append_varint(writer, field.payload.length);
-    append_payload(writer, field.payload);
-    return;
-  fi
-
-  if field.payload.length != 4 then
-    writer_fail(writer, "fixed32_length", "wire type 5 payload must contain exactly 4 bytes");
-    return;
-  fi
-  append_payload(writer, field.payload);
-  return;
-}
-
-pub fnc encode_message(
-  ProtoMessage message,
-  ProtoEncodeOptions options
-): Result<List<int>, ProtoError> {
-  if !proto_encode_options_valid(options) then
-    return Err(new ProtoError("invalid_options", 0, "invalid or unsafe Protobuf encode options"));
-  fi
-
-  let ProtoWriter writer = new ProtoWriter(
-    new List<int>(),
-    options,
-    false,
-    empty_error()
-  );
-
-  for const field of message.fields do
-    encode_field(writer, field);
-    if writer.failed then
-      return Err(writer.error);
-    fi
-  done
-
-  return Ok(writer.output);
-}
-
-// Flat field snapshot for a caller-owned projection. It copies the payload
-// byte list, not any transitive guest/actor state, and does NOT yield an
-// immutable compiler-issued Valid<T> witness.
 pub fnc proto_field_snapshot(ProtoField field): ProtoField {
   return new ProtoField(
     field.field_number,
@@ -775,6 +744,7 @@ pub fnc proto_field_snapshot(ProtoField field): ProtoField {
     snapshot_proto_bytes(field.payload)
   );
 }
+
 
 
 // Bounded independent field-list/payload copy for a caller-owned projection.
@@ -789,8 +759,8 @@ pub fnc proto_message_copy_bounded(
     return Err(new ProtoError("invalid_options", 0,
       "invalid options for Protobuf message copy"));
   fi
-  if message.fields.length > options.max_fields ||
-     message.fields.length > options.max_input_bytes then
+  if message.fields.size > options.max_fields ||
+     message.fields.size > options.max_input_bytes then
     return Err(new ProtoError("field_limit", 0,
       "Protobuf field list exceeds copy limits"));
   fi
@@ -802,12 +772,12 @@ pub fnc proto_message_copy_bounded(
     // Check cheap lengths before any per-byte shape scan or allocation.
     // Even an otherwise-valid raw payload requires at least one tag byte.
     // Reject payload==remaining in O(1), before inspecting/copying bytes.
-    if field.payload.length >= remaining_bytes then
+    if field.payload.size >= remaining_bytes then
       return Err(new ProtoError("input_limit", 0,
         "Protobuf field payload exceeds remaining copy byte budget"));
     fi
     if field.wire_type == 2 &&
-       field.payload.length > options.max_length_delimited_bytes then
+       field.payload.size > options.max_length_delimited_bytes then
       return Err(new ProtoError("length_limit", 0,
         "Protobuf length-delimited field exceeds copy budget"));
     fi
@@ -815,12 +785,12 @@ pub fnc proto_message_copy_bounded(
     // Source-only validation followed by a copy could accept mutated bytes.
     // A coherent multi-field snapshot still requires exclusive ownership.
     val ProtoField detached = proto_field_snapshot(field);
-    if detached.payload.length >= remaining_bytes then
+    if detached.payload.size >= remaining_bytes then
       return Err(new ProtoError("input_limit", 0,
         "Protobuf copied payload leaves no space for field key"));
     fi
     if detached.wire_type == 2 &&
-       detached.payload.length > options.max_length_delimited_bytes then
+       detached.payload.size > options.max_length_delimited_bytes then
       return Err(new ProtoError("length_limit", 0,
         "Protobuf copied length-delimited payload exceeds budget"));
     fi
@@ -873,6 +843,8 @@ pub fnc encode_message_bounded(
 // This allocates independently copied matching payloads without limits.
 // Do not call it on public/untrusted ProtoMessage input; use the checked
 // fields_with_number_bounded API below instead.
+
+
 pub fnc fields_with_number(
   ProtoMessage message,
   int field_number
