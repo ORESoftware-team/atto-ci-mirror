@@ -96,3 +96,33 @@ mod tests {
         assert!(plan(&known, &BTreeMap::new(), &edges, false).is_empty());
     }
 }
+
+pub type Fingerprints = BTreeMap<Dimension, String>;
+
+/// Compare compiler-supplied fingerprints; absent dimensions are not evidence
+/// of equivalence. A caller must separately establish manifest completeness.
+pub fn changed_dimensions(old: &Fingerprints, new: &Fingerprints) -> BTreeSet<Dimension> {
+    [Dimension::Source, Dimension::Interface, Dimension::Implementation,
+     Dimension::Diagnostics, Dimension::Ownership, Dimension::Effects, Dimension::Lookup]
+        .into_iter()
+        .filter(|d| match (old.get(d), new.get(d)) {
+            (Some(a), Some(b)) => a != b,
+            _ => true,
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod fingerprint_tests {
+    use super::*;
+    #[test]
+    fn missing_evidence_is_not_equivalence() {
+        let old = Fingerprints::from([(Dimension::Interface, "same".into())]);
+        let mut new = old.clone();
+        new.insert(Dimension::Diagnostics, "changed".into());
+        let changed = changed_dimensions(&old, &new);
+        assert!(!changed.contains(&Dimension::Interface));
+        assert!(changed.contains(&Dimension::Diagnostics));
+        assert!(changed.contains(&Dimension::Ownership));
+    }
+}
