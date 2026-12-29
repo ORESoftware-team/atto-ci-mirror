@@ -759,8 +759,8 @@ pub fnc proto_message_copy_bounded(
     return Err(new ProtoError("invalid_options", 0,
       "invalid options for Protobuf message copy"));
   fi
-  if message.fields.size > options.max_fields ||
-     message.fields.size > options.max_input_bytes then
+  if message.fields.length > options.max_fields ||
+     message.fields.length > options.max_input_bytes then
     return Err(new ProtoError("field_limit", 0,
       "Protobuf field list exceeds copy limits"));
   fi
@@ -772,12 +772,12 @@ pub fnc proto_message_copy_bounded(
     // Check cheap lengths before any per-byte shape scan or allocation.
     // Even an otherwise-valid raw payload requires at least one tag byte.
     // Reject payload==remaining in O(1), before inspecting/copying bytes.
-    if field.payload.size >= remaining_bytes then
+    if field.payload.length >= remaining_bytes then
       return Err(new ProtoError("input_limit", 0,
         "Protobuf field payload exceeds remaining copy byte budget"));
     fi
     if field.wire_type == 2 &&
-       field.payload.size > options.max_length_delimited_bytes then
+       field.payload.length > options.max_length_delimited_bytes then
       return Err(new ProtoError("length_limit", 0,
         "Protobuf length-delimited field exceeds copy budget"));
     fi
@@ -785,12 +785,12 @@ pub fnc proto_message_copy_bounded(
     // Source-only validation followed by a copy could accept mutated bytes.
     // A coherent multi-field snapshot still requires exclusive ownership.
     val ProtoField detached = proto_field_snapshot(field);
-    if detached.payload.size >= remaining_bytes then
+    if detached.payload.length >= remaining_bytes then
       return Err(new ProtoError("input_limit", 0,
         "Protobuf copied payload leaves no space for field key"));
     fi
     if detached.wire_type == 2 &&
-       detached.payload.size > options.max_length_delimited_bytes then
+       detached.payload.length > options.max_length_delimited_bytes then
       return Err(new ProtoError("length_limit", 0,
         "Protobuf copied length-delimited payload exceeds budget"));
     fi

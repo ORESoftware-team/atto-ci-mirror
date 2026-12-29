@@ -333,8 +333,8 @@ const nativeHarness=readFileSync('scripts/test-zorde-registry-source-local.sh','
 const marker='protobuf-wire-zorde-native-tests-passed';
 function nativeGateGuard(f,i,h) {
   for(const source of [f,i]) {
-    const wireIndex=source.indexOf('  run_protobuf_tests();');
-    const zordeIndex=source.indexOf('  run_protobuf_zorde_tests();');
+    const wireIndex=source.indexOf('run_protobuf_tests();');
+    const zordeIndex=source.indexOf('run_protobuf_zorde_tests();');
     const markerIndex=source.indexOf('stdio.stdout.println("'+marker+'");');
     assert.ok(wireIndex>=0 && zordeIndex>wireIndex && markerIndex>zordeIndex,
       'native guest marker must follow both Protobuf test entrypoints');
@@ -352,10 +352,10 @@ function nativeGateGuard(f,i,h) {
 }
 nativeGateGuard(focused,integrated,nativeHarness);
 checks++;
-reject(()=>nativeGateGuard(focused.replace('  run_protobuf_tests();','  skip_protobuf_tests();'),
+reject(()=>nativeGateGuard(focused.replace('run_protobuf_tests();','skip_protobuf_tests();'),
   integrated,nativeHarness));
-reject(()=>nativeGateGuard(focused,integrated.replace('  run_protobuf_zorde_tests();',
-  '  skip_protobuf_zorde_tests();'),nativeHarness));
+reject(()=>nativeGateGuard(focused,integrated.replace('run_protobuf_zorde_tests();',
+  'skip_protobuf_zorde_tests();'),nativeHarness));
 reject(()=>nativeGateGuard(focused,integrated,nativeHarness.replace(
   '"$ORESLANG_BIN" "$root/tests/protobuf_main.ores"','"$ORESLANG_BIN" "$root/tests/other.ores"')));
 reject(()=>nativeGateGuard(focused,integrated,nativeHarness.replace(
