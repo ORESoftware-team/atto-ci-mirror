@@ -5,7 +5,7 @@ set -euo pipefail
 repo_root="$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 errors=0
 checked=0
-external_checked=0
+external_pending=0
 while IFS= read -r -d '' file; do
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line#"${line%%[![:space:]]*}"}"
@@ -15,47 +15,55 @@ while IFS= read -r -d '' file; do
       *) continue ;;
     esac
     symbols="${symbols%% from *}"
-    # Accept either matched quote style, not mismatched or unterminated paths.
-    module="$(printf '%s\n' "$line" | sed -nE "s/.* from '([^']+)'[[:space:]]*;[[:space:]]*$/\1/p; s/.* from \"([^\"]+)\"[[:space:]]*;[[:space:]]*$/\1/p")"
+    # Both quote styles are supported; reject malformed or mixed quoting.
+    module="$(printf '%s\n' "$line" | sed -nE "s/^[^'\";]* from '([^'\"]+)'[[:space:]]*;[[:space:]]*$/\1/p")"
+    if [[ -z "$module" ]]; then
+      module="$(printf '%s\n' "$line" | sed -nE 's/^[^"\x27;]* from "([^"\x27]+)"[[:space:]]*;[[:space:]]*$/\1/p')"
+    fi
     if [[ -z "$module" ]]; then
       echo "malformed module import: $file: $line" >&2
       errors=$((errors + 1))
       continue
     fi
-    # This one compiler-owned standard library is not present in this
-    # repository. Restrict the exception to the existing harness and its
-    # named API; it is a static expectation, not evidence of actual exports.
-    external=false
-    if [[ "$module" == "ores.std/testing" && "$file" == "$repo_root/tests/test_std_harness_regressions.ores" ]]; then
-      external=true
-      target=""
-    elif [[ "$module" == *.ores ]]; then
-      target="$(dirname "$file")/$module"
-    else
-      target="$(dirname "$file")/$module.ores"
-    fi
-    if [[ "$external" == false && ! -f "$target" ]]; then
-      echo "import source absent: $file -> $target" >&2
+    if [[ ! "$symbols" =~ ^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*([[:space:]]*,[[:space:]]*[A-Za-z_][A-Za-z0-9_]*)*[[:space:]]*$ ]]; then
+      echo "unsupported imported identifier list: $file: $symbols" >&2
       errors=$((errors + 1))
       continue
+    fi
+    external=0
+    if [[ "$module" == "ores.std/testing" && "$file" == "$repo_root/tests/test_std_harness_regressions.ores" ]]; then
+      external=1
+    else
+      if [[ "$module" == *.ores || "$module" == *.atto ]]; then
+        target="$(dirname "$file")/$module"
+      elif [[ -f "$(dirname "$file")/$module.atto" ]]; then
+        target="$(dirname "$file")/$module.atto"
+      else
+        target="$(dirname "$file")/$module.ores"
+      fi
+      if [[ ! -f "$target" ]]; then
+        echo "import source absent: $file -> $target" >&2
+        errors=$((errors + 1))
+        continue
+      fi
     fi
     IFS=',' read -r -a names <<< "$symbols"
     for name in "${names[@]}"; do
       name="${name//[[:space:]]/}"
+      checked=$((checked + 1))
       if [[ ! "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
         echo "unsupported imported identifier: $file $name" >&2
         errors=$((errors + 1))
         continue
       fi
-      if [[ "$external" == true ]]; then
+      if [[ "$external" -eq 1 ]]; then
         case "$kind:$name" in
           class:TestCase|class:TestSuite|class:TestOptions|class:TestOutcome|class:RunSummary|fnc:expect_true|fnc:expect_false|fnc:expect_equal_int|fnc:expect_equal_string|fnc:run_suite|fnc:require_success|fnc:fail)
-            external_checked=$((external_checked + 1)) ;;
-          *) echo "unapproved external testing import: $kind $name" >&2; errors=$((errors + 1)) ;;
+            external_pending=$((external_pending + 1)); checked=$((checked - 1)) ;;
+          *) echo "unrecognized external import: $file $kind:$name" >&2; errors=$((errors + 1)) ;;
         esac
         continue
       fi
-      checked=$((checked + 1))
       if [[ "$kind" == class ]]; then
         signature="^[[:space:]]*(pub[[:space:]]+define|define[[:space:]]+pub)[[:space:]]+class[[:space:]]+${name}[[:space:]]+as([[:space:]]|$)"
       else
@@ -67,6 +75,6 @@ while IFS= read -r -d '' file; do
       fi
     done
   done < "$file"
-done < <(find "$repo_root/src" "$repo_root/tests" -type f -name '*.ores' -print0)
-printf 'checked %s imported native declarations; external expectations=%s (compiler verification pending); violations=%s\n' "$checked" "$external_checked" "$errors"
+done < <(find "$repo_root/src" "$repo_root/tests" -type f \( -name '*.ores' -o -name '*.atto' \) -print0)
+printf 'checked %s local imported native declarations; external compiler verification pending=%s; violations=%s\n' "$checked" "$external_pending" "$errors"
 if [[ "$errors" -ne 0 ]]; then exit 1; fi
