@@ -1,87 +1,76 @@
-# oreslang-serialization-and-validation
+> **AI agent instructions (organization-wide):** Before working on code, issues, or pull requests, read and follow the [organization `AGENTS.md`](https://github.com/atto-lang/.github/blob/main/AGENTS.md), including its **merge-first stealth-development policy**. Honor any repository-local `AGENTS.md`, explicit holds, and GitHub-enforced rules.
 
-High-performance serialization, deserialization, streaming decode, and payload validation for Oreslang.
+# atto-serialization-and-validation
 
-## Goals
+Serialization, schema validation, and interoperable data formats for AttoLang.
 
-- AOT-friendly and reflection-free typed codecs.
-- Fast dynamic decoding for unknown payloads.
-- Generated/specialized decoding for recognized classes and structs.
-- Incremental and streaming decode APIs.
-- One validation model shared by JSON, MessagePack, Protobuf, and future formats.
-- Bounded parsing with explicit depth/size/container limits.
-- Zero-copy/borrowed views where lifetime and ownership rules allow them.
-- Deterministic behavior for duplicate keys, unknown fields, numeric coercions, and malformed input.
+## Naming migration and language authority
 
-## Initial formats
+This repository is maintained at [atto-lang/atto-serialization-and-validation](https://github.com/atto-lang/atto-serialization-and-validation); use `https://github.com/atto-lang/atto-serialization-and-validation.git` for Git remotes and canonical `.atto` source examples. The normative language contract is [atto-spec](https://github.com/atto-lang/atto-spec), with executable guest evidence tracked by [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance). Follow current ownership, borrowing, effects, actor, and syntax rules there; do not infer implemented features from a README or unexecuted CI.
 
-1. JSON
-2. MessagePack
-3. Protocol Buffers
-4. CBOR
+## Purpose
 
-The public API should stay format-neutral where possible while preserving format-specific capabilities such as MessagePack extension values and Protobuf field numbers / unknown fields.
+Encoding/decoding contracts, schema evolution, validation, and cross-backend wire compatibility.
 
-## Architecture
+## API and contract expectations
 
-The implementation is intentionally split into:
+- Expose general-purpose interfaces that are usable without an Atto commercial account.
+- Document data/ownership semantics, error behavior, and supported runtimes.
+- Keep protocol and serialization details portable across relevant AttoLang backends.
 
-- **dynamic value decoding** for unknown payloads (`Map<String, Value>`, arrays, scalars);
-- **typed generated codecs** for known Oreslang classes/structs;
-- **token/cursor decoding** for low-allocation traversal;
-- **incremental streaming decoders** for chunked input;
-- **compiled validation** derived from field/type annotations and contract metadata.
+## Development and testing
 
-See the design documents on the feature branch for the detailed API and performance model.
+Use checked-in implementation and CI for actual commands. Add behavior-focused tests, including negative cases and lifecycle edge cases; distinguish local unit tests from executed multi-backend conformance.
 
-## Design documents
+## Project status
 
-- [Architecture](docs/DESIGN.md)
-- [Std-lib/core migration and format hardening](docs/STDLIB_MIGRATION.md)
-- [Format-specific semantic models](docs/FORMAT_MODELS.md)
-- [Validation model](docs/VALIDATION.md)
-- [Ecosystem benchmark](docs/ECOSYSTEM-BENCHMARK.md)
-- [Benchmark plan](benchmarks/README.md)
-- [Proposed Oreslang surface](examples/proposed-api.md)
+This describes intended scope, not a verified feature matrix. Consult the source tree and exact-commit CI results for implementation status.
 
+## Ecosystem
 
-## Native implementation
+- [AttoLang](https://github.com/atto-lang)
+- [Language specification](https://github.com/atto-lang/atto-spec)
+- [Cross-platform conformance](https://github.com/atto-lang/atto-platform-conformance)
 
-The repository now contains the native Oreslang implementation on `main`; this hardening branch adds the first built-in channel/async adapter and the std-lib/core migration contract.
+## Repository ownership and contribution routing
 
-### Implemented
+**Belongs here:** Portable JSON/wire codecs, schema validation, strict parse/emit contracts and versioned data formats.
+
+**Belongs elsewhere:** Language data types in atto-spec; RPC transport in atto-rpc; server applications in example repos.
+
+**Security and portability boundary:** Bound recursion/size, reject malformed or ambiguous inputs, enforce explicit discriminants and ownership; don't deserialize host capabilities or closures.
 
 - `src/core/value.ores` — shared closed dynamic wire-value model.
-- `src/core/options.ores` — bounded decode/encode policies and structured errors.
-- `src/json/json.ores` — byte-oriented JSON encode/decode, Unicode escape handling, strict UTF-8 validation, duplicate-key policy, depth/size/container limits, and incremental chunk feeding.
+- `src/core/options.atto` — bounded decode/encode policies and structured errors.
+- `src/json/json.atto` — byte-oriented JSON encode/decode, Unicode escape handling, strict UTF-8 validation, duplicate-key policy, depth/size/container limits, and incremental chunk feeding.
 - `src/json/channel.ores` — native `Future`/`async` channel adapter using `nb readch`; only byte data crosses the channel boundary.
-- `src/messagepack/messagepack.ores` — native MessagePack signed-int64/bounded-uint64/string/binary/array/general-map/extension encode/decode.
+- `src/messagepack/messagepack.atto` — native MessagePack signed-int64/bounded-uint64/string/binary/array/general-map/extension encode/decode.
 - `src/cbor/cbor.ores` — native definite-length CBOR signed-int64/bounded-uint64/text/bytes/array/general-map/bool/null encode/decode.
-- `src/protobuf/wire.ores` — native Protobuf field-key/varint/fixed32/fixed64/length-delimited wire encode/decode with exact raw uint64-varint unknown-field preservation.
+- `src/protobuf/wire.ores` — native Protobuf field-key/varint/fixed32/fixed64/length-delimited wire encode/decode with exact raw uint64-varint unknown-field preservation. New constructor snapshots and output preflight are under review.
+- `src/protobuf/zorde.ores` — report-only schema-field admission with bounded budgets and explicit unknown field policy, not a typed proof.
 - `src/validation/validation.ores` — reflection-free validation rules, bounded error collection, object schemas, type/length/item/numeric checks, ASCII/email/UUID/URL checks, uniqueness, unknown-field policy, and `ValidValue` typestate wrappers.
 - `src/schema/metadata.ores` + `src/schema/object_codec.ores` — compiler-generated static field metadata and metadata-driven validated JSON object projection.
 - native Oreslang tests under `tests/`.
+AttoLang is the canonical project name; new source, examples and documentation use `.atto` and the `atto-lang` repository organization. This README defines scope, not feature readiness.
 
-The codecs use `List<int>` as the byte-buffer surface and retain dynamic text as validated UTF-8 bytes in `Utf8Text`. This keeps the implementation independent of JVM strings/reflection and makes it suitable for later zero-copy/native-buffer lowering.
+**Acceptance:** name exact source SHA/tree, runtime/toolchain, positive and negative checks and execution receipt before claiming support. Host-only tests and empty CI steps do not prove guest execution.
 
-### Pointer-free source model
+## Legacy provenance and transfer verification
 
-This library follows the canonical Oreslang reference model:
+The historical predecessor was `ores-truffle-oreslang/oreslang-serialization-and-validation`. This repository is maintained in `atto-lang`; matching names or imported history do not establish preserved numeric repository identity or code parity. Preserve working legacy `.ores` inputs and historical package/CLI aliases until compiler-backed replacements and consumers are verified. New source follows canonical `.atto` contracts.
 
-- ordinary objects are reference values and ordinary arguments pass references;
-- source code does not use `&T`, `&value`, `T*`, unary dereference `*value`, or pointer arithmetic;
-- mutation authority uses `Type mut name`;
-- ownership changes use `rt copy`, `rt borrow`, `rt take`, and `rt share` when needed.
+Portable structured serialization, typed validation and deterministic compatibility tests belong here; managed ingestion and production database administration do not. [atto-lang](https://github.com/atto-lang) maintains language, portable libraries and tooling; [atto-co](https://github.com/atto-co) separately governs commercial deployment, tenant infrastructure, identity, marketplace and billing. Any further original-ID transfer or commercial carve-out requires separate owner authorization and independent security review. This document authorizes no transfer or private-source mirror.
 
-Raw addresses, SIMD pointers, device pointers, and similar low-level details belong below the Oreslang source boundary in compiler/runtime backends.
+Before an authorized transfer, coordinate in [migration issue #26](https://github.com/ores-truffle-oreslang/.github/issues/26) and review the authorized runbook. Record source/target administrators, numeric ID, exact SHA/tree, history, visibility, access, rulesets, open PRs/issues, releases, packages, consumers, CI/billing/runners, secrets, deploy keys, apps, webhooks, Pages and rollback ownership. Verify unchanged ID/history/tree and restored controls afterward; execute exact-head tests before changing consumers. Zero-step jobs are NOT_EXECUTED; host-only and source-free checks do not certify compiled guest execution or production capabilities.
 
-### Core integration baseline
+## Codec hardening
 
-The library targets current pointer-free Oreslang semantics: ordinary calls use managed-reference behavior and explicit ownership changes use compiler-owned `rt borrow`, `rt take`, `rt copy`, and `rt share`. The pointerless ownership convergence from compiler PR **#381** is now on current Oreslang `main`.
+- [Dynamic map-key complexity budget](docs/MAP_KEY_COMPLEXITY_BUDGET.md) — candidate native codec contract; consult exact-head execution evidence before claiming support.
+## Actor DATA host references
 
-Streaming adapters use the built-in `Channel<T>`, native `Future<T>`, and `async`/`await` surface rather than introducing a second scheduler or callback transport. Channel payloads remain ordinary data; parser state and callbacks stay local to the decoding execution domain.
+See [bounded Rust reference models](docs/ACTOR_DATA_HOST_REFERENCES.md). These are host test artifacts, not production codecs or compiled AttoLang guest support.
 
-Promotion into core/std-lib is still gated on format-specific conformance, hostile-input, streaming-boundary, and ownership tests. XML, YAML, and TOML are intentionally not presented as implemented until bounded native parsers exist; see [the migration and hardening plan](docs/STDLIB_MIGRATION.md).
+## Tagged JSON and portable wire host reference
 
 ### Deliberate fail-closed baseline
 
@@ -94,6 +83,10 @@ Exact wire semantics are preferred over lossy coercion. The current baseline the
 Protobuf wire-type-0 values above signed `int` are still accepted and preserved as exact raw varint bytes so unknown fields round-trip without narrowing.
 
 These cases return explicit codec errors rather than silently narrowing values. Generated typed codec support can extend them as exact unsigned-64 and float-bit primitives become available.
+
+## Protobuf interoperability trust boundaries
+
+[Protobuf wire + Zorde + WIT + TypeSpec/JSON Schema contract](docs/PROTOBUF-WIRE-ZORDE-INTEROP.md) and [source-local native runner runbook](docs/PROTOBUF-SOURCE-LOCAL-NATIVE-RUNBOOK.md) records the independent JSON-envelope authorities, proposed WIT ABI, reserved descriptor tags, mutable ownership limitations, and required source-local conformance gates. All new native/contract tests are authored but remain **unexecuted** until actual runner receipts are available.
 
 ## Running native tests
 
@@ -142,3 +135,4 @@ by the compiler. See [the ownership and AOT contract](docs/DYNAMIC-AOT-OWNERSHIP
 
 See [the compiler compatibility contract](docs/BACKENDS.md) for pinned Java/LLVM
 revisions, reproducible checks, and unsupported features.
+See [the bounded Rust host reference](docs/PORTABLE_WIRE_HOST_REFERENCE.md) for the Option/Result JSON example, restricted MessagePack profile, and candidate ATB1 envelope. These are explicitly not native Atto codecs or a ratified binary ABI.

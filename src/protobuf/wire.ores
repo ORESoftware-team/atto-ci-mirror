@@ -1,4 +1,4 @@
-import fnc byte_list_valid, byte_range_fits from '../core/bytes';
+import fnc byte_list_valid, byte_range_fits, wire_floor_div from '../core/bytes';
 
 // Native Protocol Buffers wire codec.
 //
@@ -51,7 +51,7 @@ define class ProtoCursor as
 end
 
 define class ProtoWriter as
-  pub let mut List<int> output;
+  pub let List<int> output;
   pub val ProtoEncodeOptions options;
   pub let bool failed;
   pub let ProtoError error;
@@ -175,7 +175,7 @@ fnc read_varint(ProtoCursor mut cursor): VarintRead {
     fi
 
     bytes.add(byte);
-    let int payload = byte % 128;
+    let int payload = Integer.rem(byte, 128);
 
     if count < 9 && fits_int then
       value = value + (payload * multiplier);
@@ -320,8 +320,8 @@ pub fnc decode_message(
       return Err(new ProtoError("field_key_range", cursor.index, "Protobuf field key exceeds signed int range"));
     fi
 
-    let int field_number = key.value / 8;
-    let int wire_type = key.value % 8;
+    let int field_number = wire_floor_div(key.value, 8);
+    let int wire_type = Integer.rem(key.value, 8);
 
     if field_number <= 0 || field_number > 536870911 then
       return Err(new ProtoError("field_number", cursor.index, "invalid Protobuf field number"));
@@ -429,8 +429,8 @@ fnc append_varint(
       break;
     fi
 
-    append_byte(writer, (remaining % 128) + 128);
-    remaining = remaining / 128;
+    append_byte(writer, Integer.rem(remaining, 128) + 128);
+    remaining = wire_floor_div(remaining, 128);
   done
 
   return;
@@ -551,6 +551,130 @@ pub fnc fields_with_number(
   for const field of message.fields do
     if field.field_number == field_number then
       fields.add(field);
+    fi
+  done
+
+  return fields;
+}
+fnc snapshot_proto_bytes(List<int> bytes): List<int> {
+  val List<int> snapshot = new List<int>();
+  for const byte of bytes do
+    snapshot.add(byte);
+  done
+  return snapshot;
+}
+
+// A descriptor/code generator must reject the Protobuf implementation-reserved
+// tag range. The untyped wire reader intentionally accepts and preserves those
+// numbers as unknown data (they are syntactically valid on the wire).
+pub fnc proto_descriptor_field_number_valid(int field_number): bool {
+  return field_number > 0 &&
+         field_number <= 536870911 &&
+         (field_number < 19000 || field_number > 19999);
+}
+
+
+pub fnc proto_wire_field_valid(ProtoField field): bool {
+  if !valid_field_number(field.field_number) then
+    return false;
+  fi
+
+  if field.wire_type == 0 then
+    if field.payload.length > 0 then
+      return raw_varint_is_valid(field.payload);
+    fi
+    return field.varint_fits_int && field.varint_value >= 0;
+  fi
+
+  if field.wire_type == 1 then
+    return field.payload.length == 8 && byte_list_valid(field.payload);
+  fi
+  if field.wire_type == 2 then
+    return byte_list_valid(field.payload);
+  fi
+  if field.wire_type == 5 then
+    return field.payload.length == 4 && byte_list_valid(field.payload);
+  fi
+
+  return false;
+}
+
+// Exact size of an unsigned integer's canonical Protobuf varint form.
+// This is a byte-count helper, not a lossy conversion to another number type.
+pub fnc proto_unsigned_varint_size(int value): int {
+  if value < 0 then
+    return -1;
+  fi
+
+  let int remaining = value;
+  let int count = 1;
+  loop do
+    if remaining < 128 then
+      break;
+    fi
+    remaining = remaining / 128;
+    count = count + 1;
+  done
+  return count;
+}
+
+// Count the actual wire-value payload bytes even for a constructed logical
+// signed varint whose raw payload list is empty. Used by bounded Zorde checks.
+pub fnc proto_field_payload_wire_bytes(ProtoField field): int {
+  if field.wire_type != 0 || field.payload.length > 0 then
+    return field.payload.length;
+  fi
+  if !field.varint_fits_int || field.varint_value < 0 then
+    return -1;
+  fi
+
+  return proto_unsigned_varint_size(field.varint_value);
+}
+
+// Exact bytes produced when re-encoding this field: canonical key and type-2
+// length prefixes, but preserved raw varint *values* (including nonminimal
+// encodings) remain byte-for-byte as stored. The decoder discards the original
+// key/length prefixes, so this cannot attest original input size or signatures.
+pub fnc proto_field_reencoded_wire_bytes(ProtoField field): int {
+  if !proto_wire_field_valid(field) then
+    return -1;
+  fi
+
+  val int key_bytes = proto_unsigned_varint_size(
+    field.field_number * 8 + field.wire_type
+  );
+  val int value_bytes = proto_field_payload_wire_bytes(field);
+  if key_bytes < 0 || value_bytes < 0 then
+    return -1;
+  fi
+
+  if field.wire_type == 2 then
+    val int length_bytes = proto_unsigned_varint_size(value_bytes);
+    return key_bytes + length_bytes + value_bytes;
+  fi
+  return key_bytes + value_bytes;
+}
+
+
+pub fnc proto_field_snapshot(ProtoField field): ProtoField {
+  return new ProtoField(
+    field.field_number,
+    field.wire_type,
+    field.varint_fits_int,
+    field.varint_value,
+    snapshot_proto_bytes(field.payload)
+  );
+}
+
+pub fnc fields_with_number(
+  ProtoMessage message,
+  int field_number
+): List<ProtoField> {
+  val List<ProtoField> fields = new List<ProtoField>();
+
+  for const field of message.fields do
+    if field.field_number == field_number then
+      fields.add(proto_field_snapshot(field));
     fi
   done
 
