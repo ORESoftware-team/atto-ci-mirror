@@ -17,9 +17,8 @@ fn hash(v: &Value) -> Result<String> {
     ))
 }
 pub(crate) fn manifest(db: &Connection) -> Result<String> {
-    let mut q=db.prepare("SELECT path,sha256,compiler,compiler_version,compiler_git_sha,schema,outcome FROM units ORDER BY path COLLATE BINARY LIMIT 100001").map_err(err)?;
-    let rows = q
-        .query_map([], |r| {
+    let mut q=db.prepare("SELECT path,sha256,compiler,compiler_version,compiler_git_sha,schema,outcome FROM units ORDER BY path COLLATE BINARY").map_err(err)?;
+    let rows = crate::query::collect_bounded(&mut q, [], |r| {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, String>(1)?,
@@ -29,11 +28,8 @@ pub(crate) fn manifest(db: &Connection) -> Result<String> {
                 r.get::<_, String>(5)?,
                 r.get::<_, String>(6)?,
             ))
-        })
-        .map_err(err)?
-        .collect::<rusqlite::Result<Vec<_>>>()
-        .map_err(err)?;
-    if rows.is_empty() || rows.len() > 100000 {
+        })?;
+    if rows.is_empty() {
         return Err("empty or oversized static manifest".into());
     }
     let mut units = Vec::new();
@@ -78,7 +74,7 @@ pub fn maps(store: &Store, after: &str, limit: u32) -> Result<Value> {
     let digest = manifest(&tx)?;
     let mut rows = {
         let mut q=tx.prepare("SELECT map_id,backend,target,source_tree,static_manifest_sha256 FROM runtime.cov_index_maps_v1 WHERE map_id>?1 ORDER BY map_id LIMIT ?2").map_err(err)?;
-        let v=q.query_map(params![after,limit+1],|r|Ok(json!({"map_id":r.get::<_,String>(0)?,"backend":r.get::<_,String>(1)?,"target":r.get::<_,String>(2)?,"source_tree":r.get::<_,String>(3)?,"matches_manifest":r.get::<_,Option<String>>(4)?.as_deref()==Some(digest.as_str())}))).map_err(err)?.collect::<rusqlite::Result<Vec<_>>>().map_err(err)?;
+        let v=crate::query::collect_bounded(&mut q, params![after,limit+1],|r|Ok(json!({"map_id":r.get::<_,String>(0)?,"backend":r.get::<_,String>(1)?,"target":r.get::<_,String>(2)?,"source_tree":r.get::<_,String>(3)?,"matches_manifest":r.get::<_,Option<String>>(4)?.as_deref()==Some(digest.as_str())})))?;
         v
     };
     let truncated = rows.len() > limit as usize;
@@ -104,20 +100,20 @@ fn site_report(store: &Store, map: &str, after: i64, limit: u32, only_gaps: bool
     let tx = store.conn.unchecked_transaction().map_err(err)?;
     check_runtime(&tx)?;
     let digest = manifest(&tx)?;
-    let binding: Option<String> = tx
-        .query_row(
-            "SELECT static_manifest_sha256 FROM runtime.cov_index_maps_v1 WHERE map_id=?1",
-            [map],
-            |r| r.get(0),
-        )
-        .map_err(err)?;
+    let binding: Option<String> = {
+        let mut q = tx.prepare("SELECT static_manifest_sha256 FROM runtime.cov_index_maps_v1 WHERE map_id=?1").map_err(err)?;
+        let mut bindings = crate::query::collect_bounded(&mut q, [map], |r| r.get::<_, Option<String>>(0))?;
+        if bindings.len() != 1 {
+            return Err("missing or ambiguous static manifest binding".into());
+        }
+        bindings.pop().flatten()
+    };
     if binding.as_deref() != Some(digest.as_str()) {
         return Err("missing or stale static manifest binding".into());
     }
     let mut rows = {
         let mut q=tx.prepare("SELECT s.ordinal,s.semantic_id,s.kind,s.symbol,s.file,s.line,s.column_no,s.covered,EXISTS(SELECT 1 FROM runtime.cov_index_assertions_v1 a WHERE a.map_id=s.map_id AND a.ordinal=s.ordinal) FROM runtime.cov_index_sites_v1 s WHERE s.map_id=?1 AND s.ordinal>?2 AND (?4=0 OR s.covered=0 OR (s.kind IN ('error','cleanup','ownership','cancellation','actor','resource') AND NOT EXISTS(SELECT 1 FROM runtime.cov_index_assertions_v1 a WHERE a.map_id=s.map_id AND a.ordinal=s.ordinal))) ORDER BY s.ordinal LIMIT ?3").map_err(err)?;
-        let v = q
-            .query_map(params![map, after, limit + 1, only_gaps], |r| {
+        let v = crate::query::collect_bounded(&mut q, params![map, after, limit + 1, only_gaps], |r| {
                 Ok((
                     r.get::<_, i64>(0)?,
                     r.get::<_, String>(1)?,
@@ -129,10 +125,7 @@ fn site_report(store: &Store, map: &str, after: i64, limit: u32, only_gaps: bool
                     r.get::<_, bool>(7)?,
                     r.get::<_, bool>(8)?,
                 ))
-            })
-            .map_err(err)?
-            .collect::<rusqlite::Result<Vec<_>>>()
-            .map_err(err)?;
+            })?;
         v
     };
     let truncated = rows.len() > limit as usize;
@@ -141,24 +134,15 @@ fn site_report(store: &Store, map: &str, after: i64, limit: u32, only_gaps: bool
     let mut gaps = Vec::new();
     for (ordinal, id, kind, symbol, file, line, col, covered, asserted) in rows {
         // Require explicit compiler-issued key plus independent unit/start-position consistency; never guess from positions.
-        let mut q = tx
-            .prepare(include_str!("coverage_site_candidates.sql"))
-            .map_err(err)?;
-        let candidates=q.query_map(params![&id,&file,line,col,&kind],|r|Ok(json!({"kind":r.get::<_,String>(0)?,"key":r.get::<_,String>(1)?,"unit":r.get::<_,String>(2)?}))).map_err(err)?.collect::<rusqlite::Result<Vec<_>>>().map_err(err)?;
+        let mut q=tx.prepare(include_str!("coverage_site_candidates.sql")).map_err(err)?;
+        let candidates=crate::query::collect_bounded(&mut q, params![&id,&file,line,col,&kind],|r|Ok(json!({"kind":r.get::<_,String>(0)?,"key":r.get::<_,String>(1)?,"unit":r.get::<_,String>(2)?})))?;
         // Broad lookup is diagnostic only; it can never authorize a match.
         let (mapping, reason) = match candidates.as_slice() {
             [] => {
-                let mut diagnostic = tx
-                    .prepare(include_str!("coverage_site_diagnostics.sql"))
-                    .map_err(err)?;
-                let has_exact = diagnostic
-                    .exists(params![&id, &file, line, col])
-                    .map_err(err)?;
-                if has_exact {
-                    ("unmapped", "incompatible_static_kind_or_owner")
-                } else {
-                    ("unmapped", "no_exact_key_unit_and_position")
-                }
+                let mut diagnostic=tx.prepare(include_str!("coverage_site_diagnostics.sql")).map_err(err)?;
+                let has_exact=diagnostic.exists(params![&id,&file,line,col]).map_err(err)?;
+                if has_exact { ("unmapped", "incompatible_static_kind_or_owner") }
+                else { ("unmapped", "no_exact_key_unit_and_position") }
             }
             [_] => ("matched", "exact_declared_key_unit_and_position"),
             _ => ("ambiguous", "multiple_exact_candidates"),
@@ -171,215 +155,151 @@ fn site_report(store: &Store, map: &str, after: i64, limit: u32, only_gaps: bool
     Ok(result)
 }
 
+
 // PR snapshots reuse the exact manifest algorithm above and capture fact
 // receipts in the same SQLite read transaction. A digest binds the declared
 // snapshot, not a Git tree or independently authenticated compiler output.
 /// (manifest digest, receipt digest, per-unit receipts, per-unit fact digests)
-type PrSnapshot = (
-    String,
-    String,
-    std::collections::BTreeMap<String, String>,
-    std::collections::BTreeMap<String, String>,
-);
+type PrSnapshot = (String, String, std::collections::BTreeMap<String,String>, std::collections::BTreeMap<String,String>);
 fn pr_snapshot_inner(store: &Store) -> Result<PrSnapshot> {
-    let tx = store.conn.unchecked_transaction().map_err(err)?;
-    let result = pr_snapshot_read(&tx)?;
-    tx.commit().map_err(err)?;
-    Ok(result)
+    store.with_query_budget(|| {
+        let tx=store.conn.unchecked_transaction().map_err(err)?;
+        let result=pr_snapshot_read(&tx)?;
+        tx.commit().map_err(err)?;
+        Ok(result)
+    })
 }
-fn pr_snapshot_read(tx: &Connection) -> Result<PrSnapshot> {
-    let digest = manifest(tx)?;
-    let mut units = std::collections::BTreeMap::new();
-    let mut sources = std::collections::BTreeMap::new();
+fn pr_snapshot_read(tx:&Connection)->Result<PrSnapshot>{
+    let digest=manifest(tx)?;
+    let mut units=std::collections::BTreeMap::new();
+    let mut sources=std::collections::BTreeMap::new();
     {
         let mut q=tx.prepare("SELECT u.path,u.sha256,u.compiler,u.compiler_version,u.compiler_git_sha,u.schema,u.outcome,r.fact_sha256 FROM units u LEFT JOIN unit_fact_receipts r ON r.unit_id=u.id ORDER BY u.path COLLATE BINARY LIMIT 100001").map_err(err)?;
-        let mut rows = q.query([]).map_err(err)?;
-        while let Some(r) = rows.next().map_err(err)? {
-            let path: String = r.get(0).map_err(err)?;
-            let source: String = r.get(1).map_err(err)?;
-            let compiler: String = r.get(2).map_err(err)?;
-            let version: String = r.get(3).map_err(err)?;
-            let git: Option<String> = r.get(4).map_err(err)?;
-            let schema: String = r.get(5).map_err(err)?;
-            let outcome: String = r.get(6).map_err(err)?;
-            let facts: Option<String> = r.get(7).map_err(err)?;
-            let facts = facts
-                .filter(|f| hex64(f))
-                .ok_or("missing or invalid unit fact receipt; re-index required")?;
-            if path.is_empty() || units.len() >= 100000 {
-                return Err("invalid path or PR snapshot exceeds unit budget".into());
-            }
-            let fingerprint = hash(&json!([
-                source, compiler, version, git, schema, outcome, facts
-            ]))?;
+        let rows=crate::query::collect_bounded(&mut q, [], |r| Ok((
+            r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,
+            r.get::<_,String>(3)?,r.get::<_,Option<String>>(4)?,r.get::<_,String>(5)?,
+            r.get::<_,String>(6)?,r.get::<_,Option<String>>(7)?
+        )))?;
+        for (path,source,compiler,version,git,schema,outcome,facts) in rows {
+            let facts=facts.filter(|f|hex64(f)).ok_or("missing or invalid unit fact receipt; re-index required")?;
+            if path.is_empty() || units.len()>=100000 {return Err("invalid path or PR snapshot exceeds unit budget".into());}
+            let fingerprint=hash(&json!([source,compiler,version,git,schema,outcome,facts]))?;
             sources.insert(path.clone(), source);
-            if units.insert(path, fingerprint).is_some() {
-                return Err("duplicate unit identity".into());
-            }
+            if units.insert(path,fingerprint).is_some(){return Err("duplicate unit identity".into());}
         }
     }
-    if units.is_empty() {
-        return Err("empty PR snapshot".into());
-    }
-    let id = hash(&json!({"schema":"atto-pr-static-snapshot-v1","manifest":digest,"units":units}))?;
-    Ok((id, digest, units, sources))
+    if units.is_empty(){return Err("empty PR snapshot".into());}
+    let id=hash(&json!({"schema":"atto-pr-static-snapshot-v1","manifest":digest,"units":units}))?;
+    Ok((id,digest,units,sources))
 }
 
-pub fn pr_snapshot(store: &Store) -> Result<Value> {
-    let (id, manifest, units, sources) = pr_snapshot_inner(store)?;
-    Ok(
-        json!({"schema":"atto-pr-static-snapshot-v1","snapshot_id":id,"static_manifest_sha256":manifest,"units":units,"source_sha256_by_unit":sources,
-        "scope":"declared static unit and fact receipts; source tree and producer authenticity not established"}),
-    )
+pub fn pr_snapshot(store:&Store)->Result<Value>{
+    crate::query::with_materialization_budget(|| pr_snapshot_bounded(store))
 }
 
-fn classify(a: Option<&str>, b: Option<&str>, h: Option<&str>) -> &'static str {
-    if a == b && a == h {
-        "unchanged"
-    } else if b == h {
-        "both_same_declared_change"
-    } else if a == b {
-        "head_only"
-    } else if a == h {
-        "base_only"
-    } else {
-        "both_changed_differently"
-    }
+fn pr_snapshot_bounded(store:&Store)->Result<Value>{
+    let (id,manifest,units,sources)=pr_snapshot_inner(store)?;
+    Ok(json!({"schema":"atto-pr-static-snapshot-v1","snapshot_id":id,"static_manifest_sha256":manifest,"units":units,"source_sha256_by_unit":sources,
+        "scope":"declared static unit and fact receipts; source tree and producer authenticity not established"}))
 }
 
-pub fn pr_delta(
-    ancestor: &Store,
-    base: &Store,
-    head: &Store,
-    expected: [&str; 3],
-) -> Result<Value> {
-    if expected.iter().any(|x| !hex64(x)) {
-        return Err("invalid expected snapshot identity".into());
-    }
-    let (a_id, a_manifest, a, _) = pr_snapshot_inner(ancestor)?;
-    let (b_id, b_manifest, b, _) = pr_snapshot_inner(base)?;
-    let (h_id, h_manifest, h, _) = pr_snapshot_inner(head)?;
-    if [a_id.as_str(), b_id.as_str(), h_id.as_str()] != expected {
-        return Err("stale or mismatched PR snapshot".into());
-    }
-    let keys: std::collections::BTreeSet<_> = a.keys().chain(b.keys()).chain(h.keys()).collect();
-    let mut changes = Vec::new();
+fn classify(a:Option<&str>,b:Option<&str>,h:Option<&str>)->&'static str{
+    if a==b && a==h {"unchanged"}
+    else if b==h {"both_same_declared_change"}
+    else if a==b {"head_only"}
+    else if a==h {"base_only"}
+    else {"both_changed_differently"}
+}
+
+pub fn pr_delta(ancestor:&Store,base:&Store,head:&Store,expected:[&str;3])->Result<Value>{
+    crate::query::with_materialization_budget(|| pr_delta_bounded(ancestor,base,head,expected))
+}
+
+fn pr_delta_bounded(ancestor:&Store,base:&Store,head:&Store,expected:[&str;3])->Result<Value>{
+    if expected.iter().any(|x|!hex64(x)){return Err("invalid expected snapshot identity".into());}
+    let (a_id,a_manifest,a,_)=pr_snapshot_inner(ancestor)?;
+    let (b_id,b_manifest,b,_)=pr_snapshot_inner(base)?;
+    let (h_id,h_manifest,h,_)=pr_snapshot_inner(head)?;
+    if [a_id.as_str(),b_id.as_str(),h_id.as_str()]!=expected{return Err("stale or mismatched PR snapshot".into());}
+    let keys:std::collections::BTreeSet<_>=a.keys().chain(b.keys()).chain(h.keys()).collect();
+    let mut changes=Vec::new();
     for key in keys {
-        let x = a.get(key).map(String::as_str);
-        let y = b.get(key).map(String::as_str);
-        let z = h.get(key).map(String::as_str);
-        let state = classify(x, y, z);
-        if state != "unchanged" {
-            changes.push(
-                json!({"unit":key,"ancestor":x,"base":y,"head":z,"classification":state,
-                "requires_overlap_review":state=="both_changed_differently"}),
-            );
+        let x=a.get(key).map(String::as_str);
+        let y=b.get(key).map(String::as_str);
+        let z=h.get(key).map(String::as_str);
+        let state=classify(x,y,z);
+        if state!="unchanged"{
+            changes.push(json!({"unit":key,"ancestor":x,"base":y,"head":z,"classification":state,
+                "requires_overlap_review":state=="both_changed_differently"}));
         }
     }
-    Ok(
-        json!({"schema":"atto-pr-static-delta-v1","ancestor_snapshot":a_id,"base_snapshot":b_id,"head_snapshot":h_id,
+    Ok(json!({"schema":"atto-pr-static-delta-v1","ancestor_snapshot":a_id,"base_snapshot":b_id,"head_snapshot":h_id,
         "ancestor_manifest":a_manifest,"base_manifest":b_manifest,"head_manifest":h_manifest,"changes":changes,
-        "merge_eligible":false,"scope":"declared unit fingerprint comparison only; independent per-database snapshots; no symbol equivalence, Git freshness or semantic conflict proof"}),
-    )
+        "merge_eligible":false,"scope":"declared unit fingerprint comparison only; independent per-database snapshots; no symbol equivalence, Git freshness or semantic conflict proof"}))
 }
 
 #[cfg(test)]
 mod pr_delta_tests {
     use super::*;
-    #[test]
-    fn all_three_way_states() {
-        let values = [None, Some("a"), Some("b"), Some("c")];
-        for a in values {
-            for b in values {
-                for h in values {
-                    let c = classify(a, b, h);
-                    assert_eq!(c == "unchanged", a == b && a == h);
-                    assert_eq!(c == "both_changed_differently", a != b && a != h && b != h);
-                    assert_eq!(c == "head_only", a == b && a != h);
-                    assert_eq!(c == "base_only", a == h && a != b);
-                    assert_eq!(c == "both_same_declared_change", b == h && a != b);
-                }
-            }
-        }
+    #[test] fn all_three_way_states(){
+        let values=[None,Some("a"),Some("b"),Some("c")];
+        for a in values { for b in values { for h in values {
+            let c=classify(a,b,h);
+            assert_eq!(c=="unchanged",a==b && a==h);
+            assert_eq!(c=="both_changed_differently",a!=b && a!=h && b!=h);
+            assert_eq!(c=="head_only",a==b && a!=h);
+            assert_eq!(c=="base_only",a==h && a!=b);
+            assert_eq!(c=="both_same_declared_change",b==h && a!=b);
+        }}}
     }
-    #[test]
-    fn empty_snapshot_fails() {
+    #[test] fn empty_snapshot_fails(){
         assert!(pr_snapshot(&Store::open_memory().unwrap()).is_err());
     }
-    #[test]
-    fn delete_edit_overlap() {
-        assert_eq!(
-            classify(Some("old"), None, Some("edited")),
-            "both_changed_differently"
-        );
+    #[test] fn delete_edit_overlap(){
+        assert_eq!(classify(Some("old"),None,Some("edited")),"both_changed_differently");
     }
 }
 
+
 /// Candidate preservation of declared unit fingerprints, not semantic proof.
-fn candidate_class(
-    a: Option<&str>,
-    b: Option<&str>,
-    h: Option<&str>,
-    m: Option<&str>,
-) -> (&'static str, &'static str) {
-    let change = classify(a, b, h);
-    if change == "both_changed_differently" {
-        return (change, "overlap_requires_review");
-    }
-    let expected = if b == a { h } else { b };
-    let assessment = if m == expected {
-        "declared_fingerprint_preserved"
-    } else if change == "unchanged" {
-        "candidate_only_change"
-    } else {
-        "expected_fingerprint_not_preserved"
-    };
-    (change, assessment)
+fn candidate_class(a:Option<&str>,b:Option<&str>,h:Option<&str>,m:Option<&str>)->(&'static str,&'static str){
+    let change=classify(a,b,h);
+    if change=="both_changed_differently" {return (change,"overlap_requires_review");}
+    let expected=if b==a {h} else {b};
+    let assessment=if m==expected {"declared_fingerprint_preserved"}
+        else if change=="unchanged" {"candidate_only_change"}
+        else {"expected_fingerprint_not_preserved"};
+    (change,assessment)
 }
 
 /// Four independently pinned declared snapshots, not an atomic multi-DB read.
-pub fn pr_candidate(
-    ancestor: &Store,
-    base: &Store,
-    head: &Store,
-    candidate: &Store,
-    expected: [&str; 4],
-) -> Result<Value> {
-    if expected.iter().any(|x| !hex64(x)) {
-        return Err("invalid expected snapshot identity".into());
-    }
-    let (a_id, a_manifest, a, _) = pr_snapshot_inner(ancestor)?;
-    let (b_id, b_manifest, b, _) = pr_snapshot_inner(base)?;
-    let (h_id, h_manifest, h, _) = pr_snapshot_inner(head)?;
-    let (m_id, m_manifest, m, _) = pr_snapshot_inner(candidate)?;
-    if [a_id.as_str(), b_id.as_str(), h_id.as_str(), m_id.as_str()] != expected {
+pub fn pr_candidate(ancestor:&Store,base:&Store,head:&Store,candidate:&Store,expected:[&str;4])->Result<Value>{
+    crate::query::with_materialization_budget(|| pr_candidate_bounded(ancestor,base,head,candidate,expected))
+}
+
+fn pr_candidate_bounded(ancestor:&Store,base:&Store,head:&Store,candidate:&Store,expected:[&str;4])->Result<Value>{
+    if expected.iter().any(|x|!hex64(x)){return Err("invalid expected snapshot identity".into());}
+    let (a_id,a_manifest,a,_)=pr_snapshot_inner(ancestor)?;
+    let (b_id,b_manifest,b,_)=pr_snapshot_inner(base)?;
+    let (h_id,h_manifest,h,_)=pr_snapshot_inner(head)?;
+    let (m_id,m_manifest,m,_)=pr_snapshot_inner(candidate)?;
+    if [a_id.as_str(),b_id.as_str(),h_id.as_str(),m_id.as_str()]!=expected{
         return Err("stale or mismatched candidate snapshot".into());
     }
-    let keys: std::collections::BTreeSet<_> = a
-        .keys()
-        .chain(b.keys())
-        .chain(h.keys())
-        .chain(m.keys())
-        .collect();
-    let mut changes = Vec::new();
-    let mut review_count = 0usize;
+    let keys:std::collections::BTreeSet<_>=a.keys().chain(b.keys()).chain(h.keys()).chain(m.keys()).collect();
+    let mut changes=Vec::new();
+    let mut review_count=0usize;
     for key in keys {
-        let x = a.get(key).map(String::as_str);
-        let y = b.get(key).map(String::as_str);
-        let z = h.get(key).map(String::as_str);
-        let w = m.get(key).map(String::as_str);
-        let (change, assessment) = candidate_class(x, y, z, w);
-        if change == "unchanged" && assessment == "declared_fingerprint_preserved" {
-            continue;
-        }
-        let review = assessment != "declared_fingerprint_preserved";
-        if review {
-            review_count += 1;
-        }
-        changes.push(
-            json!({"unit":key,"ancestor":x,"base":y,"head":z,"candidate":w,
-            "classification":change,"candidate_assessment":assessment,"requires_review":review}),
-        );
+        let x=a.get(key).map(String::as_str);
+        let y=b.get(key).map(String::as_str);
+        let z=h.get(key).map(String::as_str);
+        let w=m.get(key).map(String::as_str);
+        let (change,assessment)=candidate_class(x,y,z,w);
+        if change=="unchanged" && assessment=="declared_fingerprint_preserved"{continue;}
+        let review=assessment!="declared_fingerprint_preserved";
+        if review{review_count+=1;}
+        changes.push(json!({"unit":key,"ancestor":x,"base":y,"head":z,"candidate":w,
+            "classification":change,"candidate_assessment":assessment,"requires_review":review}));
     }
     Ok(json!({"schema":"atto-pr-static-candidate-v1",
         "ancestor_snapshot":a_id,"base_snapshot":b_id,"head_snapshot":h_id,"candidate_snapshot":m_id,
@@ -391,106 +311,62 @@ pub fn pr_candidate(
 #[cfg(test)]
 mod pr_candidate_tests {
     use super::*;
-    #[test]
-    fn exhaustive_candidate_partition() {
-        let values = [None, Some("a"), Some("b"), Some("c")];
-        for a in values {
-            for b in values {
-                for h in values {
-                    for m in values {
-                        let (_, result) = candidate_class(a, b, h, m);
-                        let overlap = a != b && a != h && b != h;
-                        assert_eq!(result == "overlap_requires_review", overlap);
-                        let preserves = !overlap && if a == b { m == h } else { m == b };
-                        assert_eq!(result == "declared_fingerprint_preserved", preserves);
-                        assert_eq!(
-                            result == "candidate_only_change",
-                            a == b && a == h && a != m
-                        );
-                        assert_eq!(
-                            result == "expected_fingerprint_not_preserved",
-                            !overlap && !preserves && !(a == b && a == h)
-                        );
-                        assert_eq!(candidate_class(a, b, h, m).1, candidate_class(a, h, b, m).1);
-                    }
-                }
-            }
-        }
+    #[test] fn exhaustive_candidate_partition(){
+        let values=[None,Some("a"),Some("b"),Some("c")];
+        for a in values {for b in values {for h in values {for m in values {
+            let (_,result)=candidate_class(a,b,h,m);
+            let overlap=a!=b && a!=h && b!=h;
+            assert_eq!(result=="overlap_requires_review",overlap);
+            let preserves=!overlap && if a==b {m==h} else {m==b};
+            assert_eq!(result=="declared_fingerprint_preserved",preserves);
+            assert_eq!(result=="candidate_only_change",a==b && a==h && a!=m);
+            assert_eq!(result=="expected_fingerprint_not_preserved",!overlap && !preserves && !(a==b && a==h));
+            assert_eq!(candidate_class(a,b,h,m).1,candidate_class(a,h,b,m).1);
+        }}}}
     }
-    #[test]
-    fn never_bless_conflict_or_candidate_only_edit() {
-        assert_eq!(
-            candidate_class(Some("a"), None, Some("b"), Some("b")).1,
-            "overlap_requires_review"
-        );
-        assert_eq!(
-            candidate_class(None, None, None, Some("extra")).1,
-            "candidate_only_change"
-        );
-        assert_eq!(
-            candidate_class(Some("a"), Some("a"), None, Some("a")).1,
-            "expected_fingerprint_not_preserved"
-        );
+    #[test] fn never_bless_conflict_or_candidate_only_edit(){
+        assert_eq!(candidate_class(Some("a"),None,Some("b"),Some("b")).1,"overlap_requires_review");
+        assert_eq!(candidate_class(None,None,None,Some("extra")).1,"candidate_only_change");
+        assert_eq!(candidate_class(Some("a"),Some("a"),None,Some("a")).1,"expected_fingerprint_not_preserved");
     }
 }
 
 /// Produce a historical test-priority request using only exact declared
 /// function and statement keys. Callers must independently pin the historical
 /// tree, snapshot, map and full test inventory. This is never a test skip gate.
-pub fn pr_affected_sites(store: &Store, request: &Value) -> Result<Value> {
+pub fn pr_affected_sites(store:&Store,request:&Value)->Result<Value>{
+    crate::query::with_materialization_budget(|| pr_affected_sites_bounded(store,request))
+}
+
+fn pr_affected_sites_bounded(store:&Store,request:&Value)->Result<Value>{
     use std::collections::BTreeSet;
-    let fields = [
-        "map_id",
-        "source_tree",
-        "static_manifest_sha256",
-        "snapshot_id",
-        "affected_functions",
-        "expected_tests",
-    ];
-    let obj = request.as_object().ok_or("expected request object")?;
-    if obj.len() != fields.len() || fields.iter().any(|k| !obj.contains_key(*k)) {
+    let fields=["map_id","source_tree","static_manifest_sha256","snapshot_id","affected_functions","expected_tests"];
+    let obj=request.as_object().ok_or("expected request object")?;
+    if obj.len()!=fields.len() || fields.iter().any(|k|!obj.contains_key(*k)){
         return Err("invalid affected-sites request fields".into());
     }
-    let get = |k: &str| {
-        request[k]
-            .as_str()
-            .ok_or_else(|| format!("missing string {k}"))
-    };
-    let map = get("map_id")?;
-    let tree = get("source_tree")?;
-    let expected_manifest = get("static_manifest_sha256")?;
-    let snapshot = get("snapshot_id")?;
-    if !hex64(map)
-        || !hex64(expected_manifest)
-        || !hex64(snapshot)
-        || !matches!(tree.len(), 40 | 64)
-        || !tree
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-        || tree.bytes().all(|b| b == b'0')
-    {
-        return Err("invalid pinned evidence identity".into());
-    }
-    fn ids(v: &Value, empty: bool) -> Result<BTreeSet<String>> {
-        let a = v.as_array().ok_or("expected identity array")?;
-        if a.len() > 4096 || (!empty && a.is_empty()) {
-            return Err("identity array budget or empty inventory".into());
-        }
-        let mut out = BTreeSet::new();
-        for x in a {
-            let s = x.as_str().ok_or("expected string identity")?;
-            if s.is_empty()
-                || s.len() > 512
-                || s.chars().any(char::is_control)
-                || !out.insert(s.to_owned())
-            {
+    let get=|k:&str|request[k].as_str().ok_or_else(||format!("missing string {k}"));
+    let map=get("map_id")?;
+    let tree=get("source_tree")?;
+    let expected_manifest=get("static_manifest_sha256")?;
+    let snapshot=get("snapshot_id")?;
+    if !hex64(map)||!hex64(expected_manifest)||!hex64(snapshot)||
+       !matches!(tree.len(),40|64)||!tree.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b))||
+       tree.bytes().all(|b|b==b'0') {return Err("invalid pinned evidence identity".into());}
+    fn ids(v:&Value,empty:bool)->Result<BTreeSet<String>>{
+        let a=v.as_array().ok_or("expected identity array")?;
+        if a.len()>4096||(!empty&&a.is_empty()){return Err("identity array budget or empty inventory".into());}
+        let mut out=BTreeSet::new();
+        for x in a{
+            let s=x.as_str().ok_or("expected string identity")?;
+            if s.is_empty()||s.len()>512||s.chars().any(char::is_control)||!out.insert(s.to_owned()){
                 return Err("invalid or duplicate identity".into());
             }
         }
         Ok(out)
     }
-    let affected = ids(&request["affected_functions"], true)?;
-    let tests = ids(&request["expected_tests"], false)?;
+    let affected=ids(&request["affected_functions"],true)?;
+    let tests=ids(&request["expected_tests"],false)?;
     store.with_query_budget(|| {
         let tx=store.conn.unchecked_transaction().map_err(err)?;
         check_runtime(&tx)?;
@@ -498,9 +374,12 @@ pub fn pr_affected_sites(store: &Store, request: &Value) -> Result<Value> {
         if actual_snapshot!=snapshot||digest!=expected_manifest{
             return Err("stale static snapshot or manifest".into());
         }
-        let (map_tree,binding,n):(String,Option<String>,i64)=tx.query_row(
-            "SELECT source_tree,static_manifest_sha256,site_count FROM runtime.cov_index_maps_v1 WHERE map_id=?1",
-            [map],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).map_err(err)?;
+        let (map_tree,binding,n) = {
+            let mut q=tx.prepare("SELECT source_tree,static_manifest_sha256,site_count FROM runtime.cov_index_maps_v1 WHERE map_id=?1").map_err(err)?;
+            let mut rows=crate::query::collect_bounded(&mut q,[map],|r|Ok((r.get::<_,String>(0)?,r.get::<_,Option<String>>(1)?,r.get::<_,i64>(2)?)))?;
+            if rows.len()!=1{return Err("missing or ambiguous coverage map".into());}
+            rows.pop().ok_or("missing coverage map")?
+        };
         if map_tree!=tree||binding.as_deref()!=Some(expected_manifest)||!(1..=100000).contains(&n){
             return Err("map/tree/manifest mismatch or map budget exceeded".into());
         }
@@ -516,23 +395,19 @@ pub fn pr_affected_sites(store: &Store, request: &Value) -> Result<Value> {
                 if !exists {unknown_functions.insert(key.clone());}
             }
             let mut q=tx.prepare("SELECT ordinal,semantic_id,kind,file,line,column_no FROM runtime.cov_index_sites_v1 WHERE map_id=?1 ORDER BY ordinal LIMIT 100001").map_err(err)?;
-            let mut rows=q.query([map]).map_err(err)?;
+            let rows=crate::query::collect_bounded(&mut q,[map],|r|Ok((
+                r.get::<_,i64>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,
+                r.get::<_,String>(3)?,r.get::<_,i64>(4)?,r.get::<_,i64>(5)?
+            )))?;
             let mut candidates=tx.prepare(include_str!("pr_priority_candidates.sql")).map_err(err)?;
             let mut count=0i64;
-            while let Some(r)=rows.next().map_err(err)? {
-                let ordinal:i64=r.get(0).map_err(err)?;
-                let id:String=r.get(1).map_err(err)?;
-                let kind:String=r.get(2).map_err(err)?;
-                let file:String=r.get(3).map_err(err)?;
-                let line:i64=r.get(4).map_err(err)?;
-                let col:i64=r.get(5).map_err(err)?;
+            for (ordinal,id,kind,file,line,col) in rows {
                 if ordinal!=count||count>=n||id.is_empty()||id.len()>512||
                    id.chars().any(char::is_control)||!seen_ids.insert(id.clone()) {
                     return Err("invalid declared site inventory".into());
                 }
                 count+=1;
-                let found=candidates.query_map(params![id,file,line,col,kind],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))
-                    .map_err(err)?.collect::<rusqlite::Result<Vec<_>>>().map_err(err)?;
+                let found=crate::query::collect_bounded(&mut candidates,params![id,file,line,col,kind],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))?;
                 match found.as_slice(){
                     [(actual,owner)] if (kind=="function"&&actual=="function")||(matches!(kind.as_str(),"region"|"error")&&actual=="site")=>{
                         if affected.contains(owner)&&!unknown_functions.contains(owner){
@@ -556,4 +431,76 @@ pub fn pr_affected_sites(store: &Store, request: &Value) -> Result<Value> {
         tx.commit().map_err(err)?;
         Ok(report)
     })
+}
+
+#[cfg(test)]
+mod coverage_materialization_tests {
+    use super::*;
+
+    fn fixture() -> Connection {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE units(path TEXT, sha256 TEXT, compiler TEXT, compiler_version TEXT, compiler_git_sha TEXT, schema TEXT, outcome TEXT);").unwrap();
+        db
+    }
+
+    #[test]
+    fn bounded_manifest_preserves_canonical_digest_and_nullable_git_identity() {
+        let db = fixture();
+        for (path, sha, compiler, git) in [
+            ("z.atto", "b".repeat(64), "java", Some("c".repeat(40))),
+            ("a.atto", "a".repeat(64), "rs", None),
+        ] {
+            db.execute("INSERT INTO units VALUES (?1,?2,?3,'1',?4,'atto-index-facts-v1','accepted')", params![path, sha, compiler, git]).unwrap();
+        }
+        // Pinned independently using Python sqlite3 and canonical JSON SHA-256.
+        assert_eq!(manifest(&db).unwrap(), "f37b57fad8e4543b6456ad904d7fdf06cf3198c9cc598af9285052e8fc25844b");
+    }
+
+    #[test]
+    fn manifest_budget_error_does_not_publish_partial_digest() {
+        let db = fixture();
+        let large = "x".repeat(1024 * 1024 + 1);
+        db.execute("INSERT INTO units VALUES (?1,?2,'rs','1',NULL,'atto-index-facts-v1','accepted')", params![large, "a".repeat(64)]).unwrap();
+        assert!(manifest(&db).is_err());
+        db.execute("DELETE FROM units", []).unwrap();
+        db.execute("INSERT INTO units VALUES ('ok.atto',?1,'rs','1',NULL,'atto-index-facts-v1','accepted')", ["a".repeat(64)]).unwrap();
+        assert!(manifest(&db).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod pr_snapshot_budget_tests {
+    use super::*;
+
+    fn fixture() -> Store {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE units(id INTEGER PRIMARY KEY,path TEXT,sha256 TEXT,compiler TEXT,compiler_version TEXT,compiler_git_sha TEXT,schema TEXT,outcome TEXT); CREATE TABLE unit_fact_receipts(unit_id INTEGER,fact_sha256 TEXT);").unwrap();
+        conn.execute("INSERT INTO units VALUES (1,'main.atto',?1,'rs','1',NULL,'atto-index-facts-v1','accepted')", ["a".repeat(64)]).unwrap();
+        conn.execute("INSERT INTO unit_fact_receipts VALUES (1,?1)", ["b".repeat(64)]).unwrap();
+        Store { conn }
+    }
+
+    #[test]
+    fn identical_pinned_snapshots_stay_complete_and_non_authorizing() {
+        let store = fixture();
+        let snapshot = pr_snapshot(&store).unwrap();
+        let id = snapshot["snapshot_id"].as_str().unwrap();
+        let candidate = pr_candidate(&store, &store, &store, &store, [id; 4]).unwrap();
+        assert_eq!(candidate["changes"], json!([]));
+        assert_eq!(candidate["review_count"], 0);
+        assert_eq!(candidate["merge_eligible"], false);
+        assert_eq!(pr_snapshot(&store).unwrap(), snapshot);
+    }
+
+    #[test]
+    fn duplicate_and_missing_receipts_fail_without_poisoning_next_read() {
+        let store = fixture();
+        let original = pr_snapshot(&store).unwrap();
+        store.conn.execute("INSERT INTO unit_fact_receipts VALUES (1,?1)", ["c".repeat(64)]).unwrap();
+        assert!(pr_snapshot(&store).is_err());
+        store.conn.execute("DELETE FROM unit_fact_receipts", []).unwrap();
+        assert!(pr_snapshot(&store).is_err());
+        store.conn.execute("INSERT INTO unit_fact_receipts VALUES (1,?1)", ["b".repeat(64)]).unwrap();
+        assert_eq!(pr_snapshot(&store).unwrap(), original);
+    }
 }
