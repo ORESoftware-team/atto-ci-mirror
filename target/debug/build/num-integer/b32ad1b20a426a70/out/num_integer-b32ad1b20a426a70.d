@@ -1,9 +1,0 @@
-/private/var/folders/py/p02bb3nd7n7_n9bplqrp27vh0000gp/T/opencode/atto-test-additions/atto-serialization-and-validation/target/debug/build/num-integer/b32ad1b20a426a70/out/num_integer-b32ad1b20a426a70.d: /Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/lib.rs /Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/roots.rs /Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/average.rs
-
-/private/var/folders/py/p02bb3nd7n7_n9bplqrp27vh0000gp/T/opencode/atto-test-additions/atto-serialization-and-validation/target/debug/build/num-integer/b32ad1b20a426a70/out/libnum_integer-b32ad1b20a426a70.rlib: /Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/lib.rs /Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/roots.rs /Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/average.rs
-
-/private/var/folders/py/p02bb3nd7n7_n9bplqrp27vh0000gp/T/opencode/atto-test-additions/atto-serialization-and-validation/target/debug/build/num-integer/b32ad1b20a426a70/out/libnum_integer-b32ad1b20a426a70.rmeta: /Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/lib.rs /Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/roots.rs /Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/average.rs
-
-/Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/lib.rs:
-/Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/roots.rs:
-/Users/alexandermills/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/num-integer-0.1.47/src/average.rs:
