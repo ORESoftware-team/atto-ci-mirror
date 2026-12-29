@@ -54,6 +54,8 @@ jobs:
           z3 -smt2 formal/scalar_cfg_transitive.smt2 > /tmp/scalar-cfg-transitive-proof
           printf '%s\n' unsat unsat unsat unsat sat sat | diff - /tmp/scalar-cfg-transitive-proof
           node formal/straightline_scalar_cfg_semantics.mjs
+      - name: Real SQLite escape sidecar lifecycle
+        run: python3 tests/escape_sqlite_lifecycle.py
           node formal/ssa_dominance_model.mjs
           node tests/ssa-evidence-v1.test.mjs
           node tests/scalar-cfg-ssa-bridge.test.mjs

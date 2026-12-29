@@ -24,6 +24,7 @@ enum Kind {
     Depth,
     Ordinal,
     Cursor,
+    EscapeBoundary,
 }
 type Field = (&'static str, Kind, bool);
 use Kind::*;
@@ -77,6 +78,11 @@ fn fields(service: Service, name: &str) -> Option<&'static [Field]> {
             &[("target", Text, true), ("depth", Depth, false)]
         }
         (Service::Index, "atto_index_explain_non_execution") => &[("at", Text, true)],
+        (Service::Index, "atto_index_escape_explain") => &[
+            ("owner", Text, true),
+            ("allocation_id", Digest, true),
+            ("boundary", EscapeBoundary, true),
+        ],
         (Service::Index, "atto_index_coverage_maps") => {
             &[("after", Cursor, false), ("limit", Limit, false)]
         }
@@ -99,6 +105,13 @@ fn valid(kind: Kind, v: &Value) -> bool {
             s.len() == 64
                 && s.bytes()
                     .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        }),
+        EscapeBoundary => v.as_str().is_some_and(|s| {
+            matches!(
+                s,
+                "return" | "longer_lived_store" | "suspension" | "actor_task" | "foreign"
+                    | "unknown" | "deferred"
+            )
         }),
         Limit => v.as_u64().is_some_and(|n| (1..=100).contains(&n)),
         Depth => v.as_u64().is_some_and(|n| (1..=8).contains(&n)),

@@ -98,6 +98,8 @@ pub fn tools() -> Value {
         {"name":"atto_index_coverage_gaps","description":"Find unhit or unasserted critical sites for an exact map with matching static manifest.","inputSchema":s(&[("map_id","string","exact map ID"),("after","integer","ordinal cursor, default -1"),("limit","integer","1..100")],&["map_id"])},
         {"name":"atto_index_coverage_links","description":"Inspect declared site identities, including covered sites, against an exact matching static manifest.","inputSchema":s(&[("map_id","string","exact map ID"),("after","integer","ordinal cursor, default -1"),("limit","integer","1..100")],&["map_id"])},
         {"name":"atto_query","description":"Read-only AQL preview","inputSchema":s(&[("query","string","AQL query")],&["query"])},
+        {"name":"atto_index_escape_explain","description":"Explain a current snapshot-bound escape boundary for a stable allocation ID. Returns a retention path, partial-coverage UNKNOWN or no known path; never authorizes placement.",
+         "inputSchema":s(&[("owner","string","qualified indexed function key"),("allocation_id","string","64 lowercase hex stable allocation ID"),("boundary","string","return | longer_lived_store | suspension | actor_task | foreign | unknown | deferred")],&["owner","allocation_id","boundary"])},
         {"name":"atto_index_status","description":"Index freshness (stale/unindexed files when a root is known), rejected units, counts, compilers.",
          "inputSchema": s(&[], &[])},
     ])
@@ -141,7 +143,7 @@ pub fn call_tool(
                 return crate::error_query::query(store, a);
             }
             // Coverage helpers own their complete multi-database read transaction.
-            if matches!(name,"atto_index_coverage_manifest"|"atto_index_coverage_maps"|"atto_index_coverage_gaps"|"atto_index_coverage_links") {
+            if matches!(name,"atto_index_coverage_manifest"|"atto_index_coverage_maps"|"atto_index_coverage_gaps"|"atto_index_coverage_links"|"atto_index_escape_explain") {
                 return call_tool_snapshot(store,root,name,a);
             }
             store.read_snapshot(|store| call_tool_snapshot(store,root,name,a))
@@ -232,6 +234,47 @@ fn call_tool_snapshot(store:&Store,root:Option<&std::path::Path>,name:&str,a:&Va
                 after.as_i64().unwrap_or(-1),
                 limit,
             )
+        }
+        "atto_index_escape_explain" => {
+            let obj=a.as_object().ok_or("escape arguments must be an object")?;
+            if obj.len()!=3 || obj.keys().any(|k|!["owner","allocation_id","boundary"].contains(&k.as_str())) {
+                return Err("escape query requires exactly owner, allocation_id and boundary".into());
+            }
+            let owner=text(a,"owner")?;
+            if owner.is_empty() || owner.len()>1024 || owner.chars().any(char::is_control) {
+                return Err("invalid escape owner".into());
+            }
+            let id_text=text(a,"allocation_id")?;
+            if id_text.len()!=64 || !id_text.bytes().all(|b|b.is_ascii_digit()||(b'a'..=b'f').contains(&b)) {
+                return Err("allocation_id must be 64 lowercase hex characters".into());
+            }
+            let mut id=[0u8;32];
+            for (i,byte) in id.iter_mut().enumerate() {
+                *byte=u8::from_str_radix(&id_text[2*i..2*i+2],16).map_err(crate::err)?;
+            }
+            let boundary=match text(a,"boundary")? {
+                "return"=>crate::escape_reference::Boundary::Return,
+                "longer_lived_store"=>crate::escape_reference::Boundary::LongerLivedStore,
+                "suspension"=>crate::escape_reference::Boundary::Suspension,
+                "actor_task"=>crate::escape_reference::Boundary::ActorOrTask,
+                "foreign"=>crate::escape_reference::Boundary::ForeignOrOpaque,
+                "unknown"=>crate::escape_reference::Boundary::Unknown,
+                "deferred"=>crate::escape_reference::Boundary::Deferred,
+                _=>return Err("unknown escape boundary".into()),
+            };
+            let explanation=crate::escape_store::explain(store,owner,id,boundary)?;
+            Ok(match explanation {
+                crate::escape_store::StableExplanation::RetentionPath(path)=>json!({
+                    "status":"MAY_ESCAPE","boundary":text(a,"boundary")?,"path":path.iter().map(|id|id.iter().map(|b|format!("{b:02x}")).collect::<String>()).collect::<Vec<_>>(),
+                    "evidence":"ASSERTED_GRAPH","placement_authorized":false
+                }),
+                crate::escape_store::StableExplanation::PartialCoverage=>json!({
+                    "status":"UNKNOWN","reason":"partial graph coverage","placement_authorized":false
+                }),
+                crate::escape_store::StableExplanation::NoKnownPath{partial}=>json!({
+                    "status":"NO_KNOWN_PATH","partial":partial,"placement_authorized":false
+                }),
+            })
         }
         "atto_index_status" => {
             let mut v = ix.status()?;
