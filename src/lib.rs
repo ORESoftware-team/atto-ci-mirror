@@ -9,23 +9,31 @@
 //! See `docs/FACTS_V1.md` (wire format), `docs/STORE.md` (schema and
 //! incrementality) and `docs/QUERIES.md` (CLI / MCP tool surface).
 
+pub mod columnar;
 pub mod coverage;
 pub mod dependencies;
 pub mod dependency_store;
-pub mod incremental_reachability;
-pub mod proof_reference;
 pub mod escape_reference;
 pub mod facts;
+pub mod history;
+pub mod incremental_reachability;
 pub mod ingest;
 pub mod mcp;
 pub mod parity;
+/// Candidate finite ontology interchange decoder; no fact authority.
+pub mod ontology_finite;
 pub mod observed;
 pub mod pr;
+pub mod jev;
 pub mod local_aql;
-pub mod web_queries;
+pub mod process;
+pub mod proof_reference;
 pub mod query;
 pub mod store;
 pub mod update;
+pub mod vector;
+pub mod vendored;
+pub mod web_queries;
 
 pub type Result<T> = std::result::Result<T, String>;
 
@@ -35,7 +43,9 @@ pub(crate) fn err<E: std::fmt::Display>(e: E) -> String {
 
 pub mod aql;
 mod query_budget;
-mod strict_json;
+pub(crate) mod strict_json;
+
+mod compiler_watchdog;
 
 pub mod error_flow_reference;
 
@@ -59,4 +69,14 @@ pub mod nominal_snapshot_reference;
 /// Structural claim ledger; does not certify actual handler or recovery correspondence.
 pub mod nominal_claim_reference;
 
-mod compiler_watchdog;
+/// Host-only hybrid retrieval and decision ranking; no proof authority.
+pub mod hybrid_rank;
+
+/// Host decision-provider boundary; no built-in network transport.
+pub mod decision_provider;
+
+/// Host-side semantic scope invalidation planner.
+pub mod diagnostic_scope;
+
+/// Candidate persistent diagnostic edge index.
+pub mod diagnostic_edges;

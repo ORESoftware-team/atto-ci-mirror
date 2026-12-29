@@ -354,6 +354,61 @@ fn tool_response(result: Result<Value>) -> Value {
     }
 }
 
+const HIST_SUSPECTS: &str = "atto_index_hist_suspects";
+const HIST_SEAMS: &str = "atto_index_hist_seams";
+
+fn hist_tools() -> Vec<Value> {
+    vec![
+        json!({"name": HIST_SUSPECTS,
+            "description": "Which commits could have introduced a defect near file:LINE? Reads the git-only history store (.atto/index/history.sqlite): seams (edges of each first-parent hunk, including deletion points blame cannot see) carried forward to the indexed HEAD, ranked by proximity with explained reasons (basis, certainty, score terms). Candidates narrow a bisect; they are not verdicts. Same-entity and upstream channels are not available yet.",
+            "inputSchema": s(&[("loc","string","file:LINE at the indexed HEAD"),("radius","integer","seam distance in lines (default 5)"),("since","string","only commits after this ref"),("limit","integer","max suspects (default 20)")], &["loc"])}),
+        json!({"name": HIST_SEAMS,
+            "description": "Seams currently anchored in a file or line range (PATH or PATH:A-B), with the commit and hunk that made each.",
+            "inputSchema": s(&[("range","string","PATH or PATH:A-B"),("limit","integer","max seams (default 200)")], &["range"])}),
+    ]
+}
+
+/// Git-reading history tools share the `--allow-pr` trust opt-in.
+fn hist_call(opts: &ServeOptions, name: &str, a: &Value) -> Result<Value> {
+    let root = opts
+        .root
+        .as_ref()
+        .ok_or("history tools need serve --root")?;
+    if !opts.allow_pr {
+        return Err("history tools are disabled (start the server with --allow-pr)".into());
+    }
+    let db = crate::history::default_db(root);
+    if opts.auto_refresh {
+        crate::history::update(&crate::history::UpdateOptions::new(root))?;
+    }
+    let optional_text = |k: &str| -> Result<Option<&str>> {
+        match a.get(k) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::String(s)) => Ok(Some(s.as_str())),
+            Some(_) => Err(format!("'{k}' must be a string")),
+        }
+    };
+    if name == HIST_SUSPECTS {
+        crate::history::suspects_in_repo(&crate::history::SuspectsRequest {
+            repo: root,
+            db: &db,
+            loc: text(a, "loc")?,
+            radius: i64::try_from(num(a, "radius", crate::history::DEFAULT_RADIUS as usize))
+                .unwrap_or(i64::MAX),
+            limit: num(a, "limit", crate::history::DEFAULT_SUSPECTS_LIMIT),
+            since: optional_text("since")?,
+        })
+    } else {
+        crate::history::seams_in_repo(
+            root,
+            &db,
+            text(a, "range")?,
+            num(a, "limit", crate::history::DEFAULT_SEAMS_LIMIT),
+        )
+    }
+}
+
+
 #[cfg(test)]
 mod reply_budget_tests {
     use super::*;
@@ -433,6 +488,7 @@ fn available_tools(allow_pr: bool, has_root: bool) -> Value {
     if allow_pr && has_root {
         if let Some(entries) = catalog.as_array_mut() {
             entries.push(pr_tool());
+            entries.extend(hist_tools());
         }
     }
     catalog
@@ -442,6 +498,13 @@ fn available_tools(allow_pr: bool, has_root: bool) -> Value {
 // database or performing opt-in refresh. Nested future schemas require
 // their own validation; this is not a general JSON Schema implementation.
 fn admit_tool(catalog: &Value, name: &str, args: &Value) -> Result<()> {
+    if (name == HIST_SUSPECTS || name == HIST_SEAMS)
+        && !catalog
+            .as_array()
+            .is_some_and(|entries| entries.iter().any(|entry| entry["name"].as_str() == Some(name)))
+    {
+        return Err("history tools are disabled (start the server with --allow-pr)".into());
+    }
     let entry = catalog
         .as_array()
         .and_then(|entries| entries.iter().find(|entry| entry["name"].as_str() == Some(name)))
@@ -781,6 +844,9 @@ pub fn serve(opts: ServeOptions) -> Result<()> {
                     if name == "execute_aql" {
                         let query = crate::aql::parse(crate::aql::Service::Index, crate::aql::query_text(&args)?)?;
                         admit_tool(&catalog, &query.name, &query.args)?;
+                    }
+                    if name == HIST_SUSPECTS || name == HIST_SEAMS {
+                        return hist_call(&opts, &name, &args);
                     }
                     if name == "atto_index_pr" {
                         return pr_call(&opts, &args);
