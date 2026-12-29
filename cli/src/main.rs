@@ -2,6 +2,8 @@
 
 #[path = "../../src/local_web.rs"]
 mod local_web;
+#[path = "../../src/vector_cli.rs"]
+mod vector_cli;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -23,7 +25,18 @@ USAGE
   atto-index agent-scalar-runtime REQUEST_JSON   Correlate declared runtime witnesses.
   atto-index agent-scalar-call-footprint REQUEST_JSON   Correlate resolved scalar call footprint.
   atto-index agent-evidence STATIC_DB REQUEST_JSON [RUNTIME_DB]   Correlate declared evidence.
-  atto-index error-flow query DB REQUEST.json\n  atto-index error-flow publish-path DB REQUEST.json PATH.tsv\n  atto-index error-flow publish DB UNIT PROFILE GENERATION PRIOR_GRAPH_OR_none SITES.tsv CALLS.tsv\n      Operator-local partial error inventory; no proof authority.\n  atto-index pr affected-sites STATIC_DB RUNTIME_DB REQUEST_JSON\n  atto-index pr snapshot DB\n  atto-index pr --base REF --head REF [--repo DIR] [--attoc PATH]\n  atto-index pr --pr N [--remote NAME] [--repo DIR] [--attoc PATH]\n  atto-index pr delta A_DB B_DB H_DB A_ID B_ID H_ID\n  atto-index pr candidate A_DB B_DB H_DB M_DB A_ID B_ID H_ID M_ID\n  atto-index update [ROOT] [--db PATH] [--attoc PATH] [--jobs N] [--force]
+  atto-index error-flow query DB REQUEST.json\n  atto-index error-flow publish-path DB REQUEST.json PATH.tsv\n  atto-index error-flow publish DB UNIT PROFILE GENERATION PRIOR_GRAPH_OR_none SITES.tsv CALLS.tsv\n      Operator-local partial error inventory; no proof authority.\n  atto-index vector changes REPO_DIR PARENT CHILD PATH...
+  atto-index vector declaration-changes REPO_DIR PARENT CHILD PATH BEFORE_FACTS AFTER_FACTS
+  atto-index vector history PARENT embed DB REPO_ID REPO_DIR CHILD DIM PATH...
+  Prefix read queries with vector history PARENT to query that profile.
+  atto-index vector embed DB REPO_ID REPO_DIR COMMIT DIM PATH...
+  atto-index vector facts embed DB REPO_ID REPO_DIR COMMIT DIM PATH FACTS.jsonl [PATH FACTS.jsonl ...]
+  Prefix search, related, graph, edges and receipts with vector facts to query this profile.
+  atto-index vector search DB REPO_ID COMMIT DIM QUERY K
+  atto-index vector related DB REPO_ID COMMIT DIM KIND KEY K
+  atto-index vector graph DB REPO_ID COMMIT DIM KIND KEY DEPTH LIMIT
+  atto-index vector edges DB REPO_ID COMMIT DIM K
+  atto-index pr affected-sites STATIC_DB RUNTIME_DB REQUEST_JSON\n  atto-index pr snapshot DB\n  atto-index pr --base REF --head REF [--repo DIR] [--attoc PATH]\n  atto-index pr --pr N [--remote NAME] [--repo DIR] [--attoc PATH]\n  atto-index pr delta A_DB B_DB H_DB A_ID B_ID H_ID\n  atto-index pr candidate A_DB B_DB H_DB M_DB A_ID B_ID H_ID M_ID\n  atto-index update [ROOT] [--db PATH] [--attoc PATH] [--jobs N] [--force]
       Re-index only changed .atto units under ROOT (default .), delete removed ones.
   atto-index hist update [--repo DIR] [--db PATH] [--rev REF] [--max-commits N] [--generated PATTERN]...
   atto-index hist suspects PATH:LINE [--radius N] [--since REF] [--limit K] [--repo DIR] [--db PATH]
@@ -541,6 +554,7 @@ fn columnar_local(raw: &[String]) -> Result<Value, String> {
 
 fn run() -> Result<Value, String> {
     let raw: Vec<String> = std::env::args().skip(1).collect();
+    if raw.first().map(String::as_str) == Some("vector") { return vector_cli::run(&raw[1..]); }
     if raw.first().map(String::as_str)==Some("error-flow"){return error_flow_local(&raw);}
     if raw.first().map(String::as_str) == Some("serve")
         && raw.iter().any(|arg| arg == "--mcp")
